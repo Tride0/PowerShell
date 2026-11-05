@@ -1,4 +1,4 @@
-<# PoshToUI
+﻿<# PoshToUI
     Project:
         - Dynamic PowerShell Object Viewer
         - UI is created using PowerShell
@@ -89,6 +89,14 @@ $ButtonPrimaryBorderBrush = '#8879A1'
 $ControlSecondaryBorderBrush = '#7A6E94'
 $ControlForegroundLightColor = '#EDEAFA'
 $MainWindowBackgroundColor = '#4C435E'
+$DefaultBorderBrushColor = 'Black'
+$DefaultForegroundTextColor = 'Black'
+$TransparentColorBrush = 'Transparent'
+$DisabledControlColor = 'DarkGray'
+$ExecutionErrorConsoleColor = 'Red'
+$ExecutionWarningConsoleColor = 'DarkYellow'
+$ExecutionTraceConsoleColor = 'DarkGray'
+$ExecutionDividerConsoleColor = 'DarkRed'
 
 # Dialog & Accent Color Variables
 $DialogSuccessTextColor = '#98FB98'
@@ -527,32 +535,32 @@ function Show-ScriptExecutionErrors {
         return
     }
 
-    Write-Host "`n============================================================" -ForegroundColor Red
-    Write-Host "Script Execution Errors" -ForegroundColor Red
-    Write-Host "============================================================" -ForegroundColor Red
+    Write-Host "`n============================================================" -ForegroundColor $ExecutionErrorConsoleColor
+    Write-Host "Script Execution Errors" -ForegroundColor $ExecutionErrorConsoleColor
+    Write-Host "============================================================" -ForegroundColor $ExecutionErrorConsoleColor
 
     if ($HasLoggedErrors) {
         foreach ($LoggedError in $script:ScriptExecutionErrors) {
-            Write-Host ("[{0:HH:mm:ss.fff}] Context: {1}" -f $LoggedError.Timestamp, $LoggedError.Context) -ForegroundColor Red
+            Write-Host ("[{0:HH:mm:ss.fff}] Context: {1}" -f $LoggedError.Timestamp, $LoggedError.Context) -ForegroundColor $ExecutionErrorConsoleColor
             $ErrorObject = $LoggedError.Error
             if ($ErrorObject -is [System.Management.Automation.ErrorRecord]) {
-                Write-Host ("Message: {0}" -f $ErrorObject.Exception.Message) -ForegroundColor Red
+                Write-Host ("Message: {0}" -f $ErrorObject.Exception.Message) -ForegroundColor $ExecutionErrorConsoleColor
                 if ($ErrorObject.InvocationInfo -and $ErrorObject.InvocationInfo.PositionMessage) {
-                    Write-Host ("Invocation Position:`n{0}" -f $ErrorObject.InvocationInfo.PositionMessage.Trim()) -ForegroundColor DarkYellow
+                    Write-Host ("Invocation Position:`n{0}" -f $ErrorObject.InvocationInfo.PositionMessage.Trim()) -ForegroundColor $ExecutionWarningConsoleColor
                 }
                 if ($ErrorObject.ScriptStackTrace) {
                     $FormattedScriptTrace = & $GetTruncatedStackTrace $ErrorObject.ScriptStackTrace
-                    Write-Host ("Script Stack Trace:`n{0}" -f $FormattedScriptTrace) -ForegroundColor DarkGray
+                    Write-Host ("Script Stack Trace:`n{0}" -f $FormattedScriptTrace) -ForegroundColor $ExecutionTraceConsoleColor
                 }
                 if ($ErrorObject.Exception -and $ErrorObject.Exception.StackTrace) {
                     $FormattedExceptionTrace = & $GetTruncatedStackTrace $ErrorObject.Exception.StackTrace
-                    Write-Host ("Exception Stack Trace:`n{0}" -f $FormattedExceptionTrace) -ForegroundColor DarkGray
+                    Write-Host ("Exception Stack Trace:`n{0}" -f $FormattedExceptionTrace) -ForegroundColor $ExecutionTraceConsoleColor
                 }
             }
             else {
-                Write-Host ("Message: {0}" -f $ErrorObject) -ForegroundColor Red
+                Write-Host ("Message: {0}" -f $ErrorObject) -ForegroundColor $ExecutionErrorConsoleColor
             }
-            Write-Host "------------------------------------------------------------" -ForegroundColor DarkRed
+            Write-Host "------------------------------------------------------------" -ForegroundColor $ExecutionDividerConsoleColor
         }
     }
 
@@ -576,31 +584,31 @@ function Show-ScriptExecutionErrors {
         }
 
         if ($UnreportedAutomaticErrors.Count -gt 0) {
-            Write-Host "--- PowerShell Automatic Errors ---" -ForegroundColor Red
+            Write-Host "--- PowerShell Automatic Errors ---" -ForegroundColor $ExecutionErrorConsoleColor
             foreach ($AutoError in $UnreportedAutomaticErrors) {
                 if ($AutoError -is [System.Management.Automation.ErrorRecord]) {
-                    Write-Host ("Message: {0}" -f $AutoError.Exception.Message) -ForegroundColor Red
+                    Write-Host ("Message: {0}" -f $AutoError.Exception.Message) -ForegroundColor $ExecutionErrorConsoleColor
                     if ($AutoError.InvocationInfo -and $AutoError.InvocationInfo.PositionMessage) {
-                        Write-Host ("Invocation Position:`n{0}" -f $AutoError.InvocationInfo.PositionMessage.Trim()) -ForegroundColor DarkYellow
+                        Write-Host ("Invocation Position:`n{0}" -f $AutoError.InvocationInfo.PositionMessage.Trim()) -ForegroundColor $ExecutionWarningConsoleColor
                     }
                     if ($AutoError.ScriptStackTrace) {
                         $FormattedScriptTrace = & $GetTruncatedStackTrace $AutoError.ScriptStackTrace
-                        Write-Host ("Script Stack Trace:`n{0}" -f $FormattedScriptTrace) -ForegroundColor DarkGray
+                        Write-Host ("Script Stack Trace:`n{0}" -f $FormattedScriptTrace) -ForegroundColor $ExecutionTraceConsoleColor
                     }
                     if ($AutoError.Exception -and $AutoError.Exception.StackTrace) {
                         $FormattedExceptionTrace = & $GetTruncatedStackTrace $AutoError.Exception.StackTrace
-                        Write-Host ("Exception Stack Trace:`n{0}" -f $FormattedExceptionTrace) -ForegroundColor DarkGray
+                        Write-Host ("Exception Stack Trace:`n{0}" -f $FormattedExceptionTrace) -ForegroundColor $ExecutionTraceConsoleColor
                     }
                 }
                 else {
-                    Write-Host ("Message: {0}" -f $AutoError) -ForegroundColor Red
+                    Write-Host ("Message: {0}" -f $AutoError) -ForegroundColor $ExecutionErrorConsoleColor
                 }
-                Write-Host "------------------------------------------------------------" -ForegroundColor DarkRed
+                Write-Host "------------------------------------------------------------" -ForegroundColor $ExecutionDividerConsoleColor
             }
         }
     }
 
-    Write-Host "============================================================`n" -ForegroundColor Red
+    Write-Host "============================================================`n" -ForegroundColor $ExecutionErrorConsoleColor
 } # END function Show-ScriptExecutionErrors
 
 function ViewUI {
@@ -1006,8 +1014,8 @@ function Set-WrapperIndicatorVisualState {
                 Name                       = "$($Target.Name)_$IndicatorButtonNameConstant"
                 Content                    = $Content
                 ToolTip                    = $ToolTip
-                Background                 = 'Transparent'
-                BorderBrush                = 'Transparent'
+                Background                 = $TransparentColorBrush
+                BorderBrush                = $TransparentColorBrush
                 BorderThickness            = 0
                 Cursor                     = 'Hand'
                 VerticalAlignment          = 'Center'
@@ -1019,7 +1027,7 @@ function Set-WrapperIndicatorVisualState {
                 Padding                    = 0
                 Margin                     = '2,0,2,0'
                 FontSize                   = $FontSizes.Indicator
-                Foreground                 = 'Black'
+                Foreground                 = $DefaultForegroundTextColor
                 Focusable                  = $true
             }
             $Button.Add_Click($OnClick)
@@ -1275,7 +1283,7 @@ function Reset-DragDropTargetVisuals {
         $Element.Tag.PreDragBorderThickness = $null
     }
     else {
-        $Element.BorderBrush = 'Black'
+        $Element.BorderBrush = $DefaultBorderBrushColor
         $OriginalThickness = if ($Element.Tag -is [hashtable] -and $Element.Tag.ContainsKey('OriginalBorderThickness') -and $Element.Tag.OriginalBorderThickness) {
             $Element.Tag.OriginalBorderThickness
         }
@@ -2120,7 +2128,7 @@ function Clear-SingleContentElement {
         'PasswordBox' { $Element.Password = $EmptyVal }
         'RichTextBox' { Set-RichTextBoxText -RichTextBox $Element }
         default {
-            Write-Host "What is this? ($($Element.GetType().Name))" -ForegroundColor Red -BackgroundColor Yellow
+            Write-Host "What is this? ($($Element.GetType().Name))" -ForegroundColor $ExecutionErrorConsoleColor -BackgroundColor Yellow
         }
     }
     Stop-FunctionMeasurement -FunctionName "Clear-SingleContentElement"
@@ -2521,7 +2529,7 @@ function Set-WrapperRandomContent {
                 Set-RichTextBoxText -RichTextBox $Content -Text (Get-RandomCustomString -Configuration $RandomConfiguration)
             }
             default {
-                Write-Host "What is this? ($($Content.GetType().Name))" -ForegroundColor Red -BackgroundColor Yellow
+                Write-Host "What is this? ($($Content.GetType().Name))" -ForegroundColor $ExecutionErrorConsoleColor -BackgroundColor Yellow
             }
         }
     }
@@ -2851,8 +2859,8 @@ function New-MenuTriggerButton {
         Name                       = "$ActionFrom_$UniversalMenuTriggerButtonName"
         Content                    = $ButtonMenuHeader
         ToolTip                    = $ButtonMenuToolTip
-        Background                 = 'Transparent'
-        BorderBrush                = 'Transparent'
+        Background                 = $TransparentColorBrush
+        BorderBrush                = $TransparentColorBrush
         BorderThickness            = 0
         Cursor                     = 'Hand'
         VerticalAlignment          = 'Center'
@@ -2864,7 +2872,7 @@ function New-MenuTriggerButton {
         Padding                    = 0
         Margin                     = 0
         FontSize                   = 12
-        Foreground                 = 'Black'
+        Foreground                 = $DefaultForegroundTextColor
         Focusable                  = $true
     }
     Add-HoverVisualState -Element $TriggerButton `
@@ -3222,7 +3230,7 @@ function New-ContentHeader {
         Name            = $ContentHeaderBorderName
         Margin          = 2
         BorderThickness = 2
-        BorderBrush     = 'Black'
+        BorderBrush     = $DefaultBorderBrushColor
         Background      = $ColorSequence[$Depth % $ColorSequence.Count]
     }
     $ContentHeaderBorder.Tag = New-WrapperTag -Type $Type -ArrayItem $ArrayItemHeader -OriginalTitle $(if ($ArrayItemHeader) { $Title } else { $null })
@@ -3239,7 +3247,7 @@ function New-ContentHeader {
         Name            = $ContentHeaderTitleBorderName
         Margin          = 1
         BorderThickness = '0,0,0,2'
-        BorderBrush     = 'Black'
+        BorderBrush     = $DefaultBorderBrushColor
     }
     # Double-click title bar toggles minimize/maximize
     $ContentHeaderTitleBorder.Add_MouseLeftButtonDown({
@@ -3288,8 +3296,8 @@ function New-ContentHeader {
     else {
         $HeaderTitle = New-BaseTextBox $HeaderTitleValues
         $HeaderTitle.MinWidth = 50
-        $HeaderTitle.Background = 'Transparent'
-        $HeaderTitle.BorderBrush = 'Transparent'
+        $HeaderTitle.Background = $TransparentColorBrush
+        $HeaderTitle.BorderBrush = $TransparentColorBrush
     }
     Add-BaseStackPanelChild ([ref]$ContentHeaderTitleBorderDockStack) ([ref]$HeaderTitle)
 
@@ -3363,7 +3371,7 @@ function New-ContentBorder {
         Name            = $ContentBorderName
         Margin          = 1
         BorderThickness = 1
-        BorderBrush     = 'Black'
+        BorderBrush     = $DefaultBorderBrushColor
     }
     $Border.Tag = New-WrapperTag -Type $Type -ArrayItem $ArrayItem
 
@@ -3612,7 +3620,7 @@ function Add-ArrayFunctionality {
             [System.Windows.Controls.DockPanel]::SetDock($TriggerButton, 'Right')
         }
         else {
-            Write-Host '{Add-ArrayFunctionality} $_' -ForegroundColor Red
+            Write-Host '{Add-ArrayFunctionality} $_' -ForegroundColor $ExecutionErrorConsoleColor
         }
 
         #region Array Item Controls
@@ -3656,7 +3664,7 @@ function Add-ArrayFunctionality {
         #endregion Array Item Buttons
     }
     else {
-        Write-Host "[Add-ArrayFunctionality] Unknown ArrayItemType: $ArrayItemType" -ForegroundColor Red
+        Write-Host "[Add-ArrayFunctionality] Unknown ArrayItemType: $ArrayItemType" -ForegroundColor $ExecutionErrorConsoleColor
     }
 
     Stop-FunctionMeasurement -FunctionName "Add-ArrayFunctionality"
@@ -3742,7 +3750,7 @@ function New-ModalDialogButton {
     }
 
     if ($IsSecondary) {
-        $Parameters.Background = 'Transparent'
+        $Parameters.Background = $TransparentColorBrush
         $Parameters.BorderBrush = $ControlSecondaryBorderBrush
     }
     else {
@@ -6368,8 +6376,8 @@ function Set-WrapperSearchState {
             $RegexButton.ToolTip = $SearchRegexButtonToolTipEnabled
         }
         else {
-            $RegexButton.Background = 'Transparent'
-            $RegexButton.BorderBrush = 'Transparent'
+            $RegexButton.Background = $TransparentColorBrush
+            $RegexButton.BorderBrush = $TransparentColorBrush
             $RegexButton.ToolTip = $SearchRegexButtonToolTipDisabled
         }
     }
@@ -7458,7 +7466,7 @@ function New-SearchBar {
             Content                    = $Item.Header
             ToolTip                    = $Item.ToolTip
             Foreground                 = $ControlForegroundLightColor
-            Background                 = 'Transparent'
+            Background                 = $TransparentColorBrush
             BorderThickness            = 0
             HorizontalContentAlignment = 'Left'
             Padding                    = '10,5,10,5'
@@ -7705,8 +7713,8 @@ function Invoke-SearchRegexButtonClick {
         $Sender.ToolTip = $SearchRegexButtonToolTipEnabled
     }
     else {
-        $Sender.Background = 'Transparent'
-        $Sender.BorderBrush = 'Transparent'
+        $Sender.Background = $TransparentColorBrush
+        $Sender.BorderBrush = $TransparentColorBrush
         $Sender.ToolTip = $SearchRegexButtonToolTipDisabled
     }
 
