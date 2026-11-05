@@ -1,4 +1,4 @@
-﻿<# PoshToUI
+<# PoshToUI
     Project:
         - Dynamic PowerShell Object Viewer
         - UI is created using PowerShell
@@ -393,8 +393,7 @@ function Start-FunctionMeasurement {
         $script:FunctionMeasurements[$FunctionName] = [System.Collections.ArrayList]@()
     }
     [void]$script:FunctionMeasurements[$FunctionName].Add([System.Diagnostics.Stopwatch]::GetTimestamp())
-
-} # function Start-FunctionMeasurement
+} # END function Start-FunctionMeasurement
 
 function Stop-FunctionMeasurement {
     param([Parameter(Mandatory = $true)][string]$FunctionName)
@@ -440,7 +439,7 @@ function Stop-FunctionMeasurement {
     if ($ElapsedMilliseconds -gt $script:FunctionMeasurementConsoleMinimumMilliseconds) {
         Write-Host ("[{0,4}] [{1,-35}] Duration: {2,9:N3} milliseconds" -f $History.Sequence, $FunctionName, $ElapsedMilliseconds) -ForegroundColor $TierColor
     }
-} # function Stop-FunctionMeasurement
+} # END function Stop-FunctionMeasurement
 
 function Get-FunctionMeasurementSummary {
     [CmdletBinding()]
@@ -469,19 +468,19 @@ function Get-FunctionMeasurementSummary {
                 $Sorted = [double[]]$Durations.ToArray()
                 [System.Array]::Sort($Sorted)
                 if ($Count % 2 -eq 1) {
-                    $Mid = [int][Math]::Floor($Count / 2)
-                    $Item.MedianMilliseconds = [Math]::Round($Sorted[$Mid], 3)
+                    $MiddleIndex = [int][Math]::Floor($Count / 2)
+                    $Item.MedianMilliseconds = [Math]::Round($Sorted[$MiddleIndex], 3)
                 }
                 else {
-                    $Mid = [int]($Count / 2)
-                    $Item.MedianMilliseconds = [Math]::Round((($Sorted[$Mid - 1] + $Sorted[$Mid]) / 2.0), 3)
+                    $MiddleIndex = [int]($Count / 2)
+                    $Item.MedianMilliseconds = [Math]::Round((($Sorted[$MiddleIndex - 1] + $Sorted[$MiddleIndex]) / 2.0), 3)
                 }
             }
         }
     }
     $Results = @($script:FunctionMeasurementHistory.Values) | Sort-Object -Property $SortBy -Descending:$Descending
     return $Results
-} # function Get-FunctionMeasurementSummary
+} # END function Get-FunctionMeasurementSummary
 
 function Add-ScriptExecutionError {
     param(
@@ -496,7 +495,7 @@ function Add-ScriptExecutionError {
             Context   = $Context
             Error     = $ErrorRecord
         })
-} # function Add-ScriptExecutionError
+} # END function Add-ScriptExecutionError
 
 function Show-ScriptExecutionErrors {
     [CmdletBinding()]
@@ -602,7 +601,7 @@ function Show-ScriptExecutionErrors {
     }
 
     Write-Host "============================================================`n" -ForegroundColor Red
-} # function Show-ScriptExecutionErrors
+} # END function Show-ScriptExecutionErrors
 
 function ViewUI {
     param(
@@ -610,7 +609,7 @@ function ViewUI {
         [string[]]$PropertiesToLookAt = @('Name', 'Tag', 'DataContext', 'Header', 'Child', 'Content', 'Children', 'Items', 'ToolBars', 'Text', 'SelectedItem', 'Password')
     )
     begin {
-        $r = @()
+        $Results = @()
     }
     process {
         Foreach ($Element in $UIElement) {
@@ -622,15 +621,15 @@ function ViewUI {
                     $Hash.$Property = $Element.$Property
                 }
             }
-            $r += [PSCustomObject]$Hash
+            $Results += [PSCustomObject]$Hash
             Remove-Variable Hash -ErrorAction SilentlyContinue
         }
     }
     end {
-        if ($r.count -gt 1) { $r | Format-Table -AutoSize }
-        else { $r }
+        if ($Results.Count -gt 1) { $Results | Format-Table -AutoSize }
+        else { $Results }
     }
-} # function ViewUI
+} # END function ViewUI
 
 function Get-UniqueByProperty {
     param(
@@ -639,17 +638,17 @@ function Get-UniqueByProperty {
     )
     begin {
         Start-FunctionMeasurement -FunctionName "Get-UniqueByProperty"
-        $PropertyArr = [System.Collections.ArrayList]@()
+        $PropertyArray = [System.Collections.ArrayList]@()
         $Return = @{
             List    = [System.Collections.ArrayList]@()
             Removed = [System.Collections.ArrayList]@()
         }
     }
     process {
-        $Obj = $_
+        $Object = $_
 
-        if (!$PropertyArr.Contains($Obj.$Property)) {
-            [Void]$PropertyArr.Add($Obj.$Property)
+        if (!$PropertyArray.Contains($Object.$Property)) {
+            [Void]$PropertyArray.Add($Object.$Property)
             [Void]$Return.List.Add($_)
         }
         else {
@@ -662,7 +661,7 @@ function Get-UniqueByProperty {
         Stop-FunctionMeasurement -FunctionName "Get-UniqueByProperty"
         return $Return
     }
-} # function Get-UniqueByProperty
+} # END function Get-UniqueByProperty
 
 function Resolve-TargetElement {
     param($Element)
@@ -671,7 +670,7 @@ function Resolve-TargetElement {
     if ($Target -is [array]) { $Target = $Target[0] }
     Stop-FunctionMeasurement -FunctionName "Resolve-TargetElement"
     return $Target
-} # function Resolve-TargetElement
+} # END function Resolve-TargetElement
 
 function Get-ObjectPropertyEntryCaseInsensitive {
     param(
@@ -700,7 +699,7 @@ function Get-ObjectPropertyEntryCaseInsensitive {
 
     Stop-FunctionMeasurement -FunctionName "Get-ObjectPropertyEntryCaseInsensitive"
     return $null
-} # function Get-ObjectPropertyEntryCaseInsensitive
+} # END function Get-ObjectPropertyEntryCaseInsensitive
 
 function Test-ObjectPropertyCaseInsensitive {
     param(
@@ -710,7 +709,7 @@ function Test-ObjectPropertyCaseInsensitive {
     Start-FunctionMeasurement -FunctionName "Test-ObjectPropertyCaseInsensitive"
     Stop-FunctionMeasurement -FunctionName "Test-ObjectPropertyCaseInsensitive"
     return ($null -ne (Get-ObjectPropertyEntryCaseInsensitive -InputObject $InputObject -PropertyName $PropertyName))
-} # function Test-ObjectPropertyCaseInsensitive
+} # END function Test-ObjectPropertyCaseInsensitive
 
 function Get-ObjectPropertyCaseInsensitive {
     param(
@@ -722,7 +721,7 @@ function Get-ObjectPropertyCaseInsensitive {
     if ($null -ne $Entry) { return $Entry.Value }
     Stop-FunctionMeasurement -FunctionName "Get-ObjectPropertyCaseInsensitive"
     return $null
-} # function Get-ObjectPropertyCaseInsensitive
+} # END function Get-ObjectPropertyCaseInsensitive
 
 function Test-IsQuickSetWrapper {
     param($Element)
@@ -730,7 +729,7 @@ function Test-IsQuickSetWrapper {
     # A wrapper is any element whose Tag was stamped with 'IsArray' by New-TypeContent
     Stop-FunctionMeasurement -FunctionName "Test-IsQuickSetWrapper"
     return ($null -ne $Element -and $Element.Tag -is [hashtable] -and $Element.Tag.ContainsKey('IsArray'))
-} # function Test-IsQuickSetWrapper
+} # END function Test-IsQuickSetWrapper
 
 function Resolve-QuickSetWrapper {
     param($Element)
@@ -752,7 +751,7 @@ function Resolve-QuickSetWrapper {
     # 4. Nothing stamped was found; fall back to the element given
     Stop-FunctionMeasurement -FunctionName "Resolve-QuickSetWrapper"
     return $Target
-} # function Resolve-QuickSetWrapper
+} # END function Resolve-QuickSetWrapper
 
 #endregion #0 PowerShell Helper Functions
 
@@ -822,7 +821,7 @@ function Find-ObjectWhere {
         return $Found
     }
     Stop-FunctionMeasurement -FunctionName "Find-ObjectWhere: $FindWhere"
-} # function Find-ObjectWhere
+} # END function Find-ObjectWhere
 
 function Find-Title {
     param(
@@ -842,7 +841,7 @@ function Find-Title {
         Stop-FunctionMeasurement -FunctionName "Find-Title"
         $TitleResult
     }
-} # function Find-Title
+} # END function Find-Title
 
 function Get-ContentWrapperFromButton {
     param(
@@ -872,7 +871,7 @@ function Get-ContentWrapperFromButton {
     $ContentWrapper = Find-ObjectWhere -Object ([ref]$TargetButton) -FindWhere { $_.Name -eq $ExpectedWrapperName } -DigProperties 'Parent' -FindMax 1
     Stop-FunctionMeasurement -FunctionName "Get-ContentWrapperFromButton"
     return (Resolve-TargetElement $ContentWrapper)
-} # function Get-ContentWrapperFromButton
+} # END function Get-ContentWrapperFromButton
 
 function Get-ParentWrapperBorder {
     param(
@@ -896,7 +895,7 @@ function Get-ParentWrapperBorder {
     $Found = Find-ObjectWhere -Object ([ref]$Target) -FindWhere { $TargetNames -contains $_.Name } -DigProperties 'Parent' -FindMax 1
     Stop-FunctionMeasurement -FunctionName "Get-ParentWrapperBorder"
     return (Resolve-TargetElement $Found)
-} # function Get-ParentWrapperBorder
+} # END function Get-ParentWrapperBorder
 
 function Get-WrapperMenu {
     param([Parameter(Mandatory)]$Wrapper)
@@ -915,7 +914,7 @@ function Get-WrapperMenu {
     }
     Stop-FunctionMeasurement -FunctionName "Get-WrapperMenu"
     return $ResolvedMenu
-} # function Get-WrapperMenu
+} # END function Get-WrapperMenu
 
 function Get-WrapperContentSlot {
     param([Parameter(Mandatory)]$Wrapper)
@@ -933,7 +932,7 @@ function Get-WrapperContentSlot {
     }
     Stop-FunctionMeasurement -FunctionName "Get-WrapperContentSlot"
     return $ResolvedSlot
-} # function Get-WrapperContentSlot
+} # END function Get-WrapperContentSlot
 
 function Get-WrapperIndicatorButton {
     param(
@@ -958,7 +957,7 @@ function Get-WrapperIndicatorButton {
     }
     Stop-FunctionMeasurement -FunctionName "Get-WrapperIndicatorButton"
     return $ResolvedButton
-} # function Get-WrapperIndicatorButton
+} # END function Get-WrapperIndicatorButton
 
 function Get-WrapperLockIndicatorButton {
     param([Parameter(Mandatory)]$Wrapper)
@@ -966,7 +965,7 @@ function Get-WrapperLockIndicatorButton {
     $ReturnValue = Get-WrapperIndicatorButton -Wrapper $Wrapper -TagPropertyName 'LockIndicatorButton' -IndicatorButtonNameConstant $UniversalMenuLockIndicatorButtonName
     Stop-FunctionMeasurement -FunctionName "Get-WrapperLockIndicatorButton"
     return $ReturnValue
-} # function Get-WrapperLockIndicatorButton
+} # END function Get-WrapperLockIndicatorButton
 
 function Get-WrapperDisableIndicatorButton {
     param([Parameter(Mandatory)]$Wrapper)
@@ -974,7 +973,7 @@ function Get-WrapperDisableIndicatorButton {
     $ReturnValue = Get-WrapperIndicatorButton -Wrapper $Wrapper -TagPropertyName 'DisableIndicatorButton' -IndicatorButtonNameConstant $UniversalMenuDisableIndicatorButtonName
     Stop-FunctionMeasurement -FunctionName "Get-WrapperDisableIndicatorButton"
     return $ReturnValue
-} # function Get-WrapperDisableIndicatorButton
+} # END function Get-WrapperDisableIndicatorButton
 
 function Set-WrapperIndicatorVisualState {
     param(
@@ -1050,8 +1049,8 @@ function Set-WrapperIndicatorVisualState {
     else {
         $AllIndicators = Find-ObjectWhere -Object ([ref]$Dock) -FindWhere { $_.Name -like "*$IndicatorButtonNameConstant*" }
         if ($AllIndicators) {
-            foreach ($Ind in @($AllIndicators)) {
-                $ResolvedInd = Resolve-TargetElement $Ind
+            foreach ($Indicator in @($AllIndicators)) {
+                $ResolvedInd = Resolve-TargetElement $Indicator
                 if ($ResolvedInd -and $ResolvedInd.Parent) {
                     $ResolvedInd.Parent.Children.Remove($ResolvedInd)
                 }
@@ -1062,7 +1061,7 @@ function Set-WrapperIndicatorVisualState {
         }
     }
     Stop-FunctionMeasurement -FunctionName "Set-WrapperIndicatorVisualState"
-} # function Set-WrapperIndicatorVisualState
+} # END function Set-WrapperIndicatorVisualState
 
 function Set-WrapperLockVisualState {
     param(
@@ -1078,15 +1077,15 @@ function Set-WrapperLockVisualState {
         -Content '🔒' `
         -ToolTip $LockUnlockButtonItemToolTipLocked `
         -OnClick {
-        param($s, $e)
-        $ParentTarget = Get-ParentWrapperBorder -Element $s
+        param($Sender, $EventArgs)
+        $ParentTarget = Get-ParentWrapperBorder -Element $Sender
         if ($ParentTarget) {
             Set-TargetLockedState -Target $ParentTarget -IsLocked $false
         }
     } `
         -GetInsertIndex { 0 }
     Stop-FunctionMeasurement -FunctionName 'Set-WrapperLockVisualState'
-} # function Set-WrapperLockVisualState
+} # END function Set-WrapperLockVisualState
 
 function Set-WrapperDisabledVisualState {
     param(
@@ -1102,8 +1101,8 @@ function Set-WrapperDisabledVisualState {
         -Content '❌' `
         -ToolTip $DisableEnableButtonToolTipDisabled `
         -OnClick {
-        param($s, $e)
-        $ParentTarget = Get-ParentWrapperBorder -Element $s
+        param($Sender, $EventArgs)
+        $ParentTarget = Get-ParentWrapperBorder -Element $Sender
         if ($ParentTarget) {
             if (Get-IsLocked $ParentTarget) { return }
             Set-TargetDisabledState -Target $ParentTarget -IsDisabled $false
@@ -1120,7 +1119,7 @@ function Set-WrapperDisabledVisualState {
         }
     }
     Stop-FunctionMeasurement -FunctionName 'Set-WrapperDisabledVisualState'
-} # function Set-WrapperDisabledVisualState
+} # END function Set-WrapperDisabledVisualState
 
 function Set-RichTextBoxText {
     param(
@@ -1137,7 +1136,7 @@ function Set-RichTextBoxText {
     $RichTextBox.Document.Blocks.Add($Paragraph)
 
     Stop-FunctionMeasurement -FunctionName 'Set-RichTextBoxText'
-} # function Set-RichTextBoxText
+} # END function Set-RichTextBoxText
 
 function Get-CustomDateTimePickers {
     param(
@@ -1158,7 +1157,7 @@ function Get-CustomDateTimePickers {
     }
     Stop-FunctionMeasurement -FunctionName "Get-CustomDateTimePickers"
     return @($Pickers)
-} # function Get-CustomDateTimePickers
+} # END function Get-CustomDateTimePickers
 
 function Get-WrapperTitleDock {
     param([Parameter(Mandatory)]$Wrapper)
@@ -1179,7 +1178,7 @@ function Get-WrapperTitleDock {
     $ResolvedDock = Resolve-TargetElement $Dock
     Stop-FunctionMeasurement -FunctionName "Get-WrapperTitleDock"
     return $ResolvedDock
-} # function Get-WrapperTitleDock
+} # END function Get-WrapperTitleDock
 
 function Resolve-ActionTargetWrapper {
     param(
@@ -1223,7 +1222,7 @@ function Resolve-ActionTargetWrapper {
     $ParentBorder = Get-ParentWrapperBorder -Element $TargetSender
     Stop-FunctionMeasurement -FunctionName "Resolve-ActionTargetWrapper"
     return $ParentBorder
-} # function Resolve-ActionTargetWrapper
+} # END function Resolve-ActionTargetWrapper
 
 function Get-ArraySlotItemCounts {
     param(
@@ -1258,7 +1257,7 @@ function Get-ArraySlotItemCounts {
     }
     Stop-FunctionMeasurement -FunctionName "Get-ArraySlotItemCounts"
     return $Result
-} # function Get-ArraySlotItemCounts
+} # END function Get-ArraySlotItemCounts
 
 function Reset-DragDropTargetVisuals {
     param([Parameter(Mandatory)]$Target)
@@ -1286,7 +1285,7 @@ function Reset-DragDropTargetVisuals {
         $Element.BorderThickness = $OriginalThickness
     }
     Stop-FunctionMeasurement -FunctionName "Reset-DragDropTargetVisuals"
-} # function Reset-DragDropTargetVisuals
+} # END function Reset-DragDropTargetVisuals
 
 function Test-DragDropValidTarget {
     param(
@@ -1321,7 +1320,7 @@ function Test-DragDropValidTarget {
 
     Stop-FunctionMeasurement -FunctionName "Test-DragDropValidTarget"
     return $true
-} # function Test-DragDropValidTarget
+} # END function Test-DragDropValidTarget
 
 function Move-ArraySlotItem {
     param(
@@ -1357,7 +1356,7 @@ function Move-ArraySlotItem {
 
     Reset-ArrayIndexes ([ref]$Array)
     Stop-FunctionMeasurement -FunctionName "Move-ArraySlotItem"
-} # function Move-ArraySlotItem
+} # END function Move-ArraySlotItem
 
 function New-RandomConfigurationCharacterSetRow {
     param(
@@ -1418,7 +1417,7 @@ function New-RandomConfigurationCharacterSetRow {
 
     Stop-FunctionMeasurement -FunctionName "New-RandomConfigurationCharacterSetRow"
     return $Result
-} # function New-RandomConfigurationCharacterSetRow
+} # END function New-RandomConfigurationCharacterSetRow
 
 function Format-CsvCellValue {
     param($Value)
@@ -1431,7 +1430,7 @@ function Format-CsvCellValue {
     }
     Stop-FunctionMeasurement -FunctionName "Format-CsvCellValue"
     return $FormattedValue
-} # function Format-CsvCellValue
+} # END function Format-CsvCellValue
 
 function New-WrapperTag {
     param(
@@ -1450,7 +1449,7 @@ function New-WrapperTag {
     }
     Stop-FunctionMeasurement -FunctionName "New-WrapperTag"
     return $Tag
-} # function New-WrapperTag
+} # END function New-WrapperTag
 
 function Get-WrapperActiveContentElements {
     param(
@@ -1487,9 +1486,9 @@ function Get-WrapperActiveContentElements {
 
     if ($IncludeDateTimeBoxes) {
         $DateTimePickers = Get-CustomDateTimePickers -Wrapper $TargetWrapper
-        :DateTimePickers foreach ($DTP in $DateTimePickers) {
-            if ((Get-IsLocked ([ref]$DTP))) { continue DateTimePickers }
-            $DateBox = Find-ObjectWhere -Object ([ref]$DTP) -FindWhere { $_.Name -eq $ContentDateTimeDisplayTextBoxName } -FindMax 1
+        :DateTimePickers foreach ($DateTimePicker in $DateTimePickers) {
+            if ((Get-IsLocked ([ref]$DateTimePicker))) { continue DateTimePickers }
+            $DateBox = Find-ObjectWhere -Object ([ref]$DateTimePicker) -FindWhere { $_.Name -eq $ContentDateTimeDisplayTextBoxName } -FindMax 1
             if ($DateBox) {
                 [void]$ResultElements.Add($DateBox)
             }
@@ -1498,7 +1497,7 @@ function Get-WrapperActiveContentElements {
 
     Stop-FunctionMeasurement -FunctionName "Get-WrapperActiveContentElements"
     return @($ResultElements)
-} # function Get-WrapperActiveContentElements
+} # END function Get-WrapperActiveContentElements
 
 function New-ContentElement {
     param(
@@ -1535,7 +1534,7 @@ function New-ContentElement {
 
     Stop-FunctionMeasurement -FunctionName "New-ContentElement"
     return $Element
-} # function New-ContentElement
+} # END function New-ContentElement
 
 #endregion #1 UI Helper Functions
 
@@ -1553,7 +1552,7 @@ function Add-BaseStackPanelChild {
         Add-ScriptExecutionError -Context 'Add-BaseStackPanelChild' -ErrorRecord $_
     }
     Stop-FunctionMeasurement -FunctionName "Add-BaseStackPanelChild"
-} # function Add-BaseStackPanelChild
+} # END function Add-BaseStackPanelChild
 
 function Add-BaseDockPanelChild {
     param( [ref]$DockPanel, [ref]$Child, [System.Windows.Controls.Dock]$DockTo )
@@ -1566,7 +1565,7 @@ function Add-BaseDockPanelChild {
         Add-ScriptExecutionError -Context 'Add-BaseDockPanelChild' -ErrorRecord $_
     }
     Stop-FunctionMeasurement -FunctionName "Add-BaseDockPanelChild"
-} # function Add-BaseDockPanelChild
+} # END function Add-BaseDockPanelChild
 
 function Add-BaseMenuChild {
     param( [ref]$Menu, [ref]$Child, [int]$Index = 0 )
@@ -1578,7 +1577,7 @@ function Add-BaseMenuChild {
         Add-ScriptExecutionError -Context 'Add-BaseMenuChild' -ErrorRecord $_
     }
     Stop-FunctionMeasurement -FunctionName "Add-BaseMenuChild"
-} # function Add-BaseMenuChild
+} # END function Add-BaseMenuChild
 
 function Add-HoverVisualState {
     param(
@@ -1617,19 +1616,19 @@ function Add-HoverVisualState {
     else { $null }
 
     $Target.Add_MouseEnter(({
-                param($s, $e)
-                if ($null -ne $ResolvedHoverBg) { $s.Background = $ResolvedHoverBg }
-                if ($null -ne $ResolvedHoverFg) { $s.Foreground = $ResolvedHoverFg }
+                param($Sender, $EventArgs)
+                if ($null -ne $ResolvedHoverBg) { $Sender.Background = $ResolvedHoverBg }
+                if ($null -ne $ResolvedHoverFg) { $Sender.Foreground = $ResolvedHoverFg }
             }).GetNewClosure())
 
     $Target.Add_MouseLeave(({
-                param($s, $e)
-                if ($null -ne $ResolvedNormalBg) { $s.Background = $ResolvedNormalBg }
-                if ($null -ne $ResolvedNormalFg) { $s.Foreground = $ResolvedNormalFg }
+                param($Sender, $EventArgs)
+                if ($null -ne $ResolvedNormalBg) { $Sender.Background = $ResolvedNormalBg }
+                if ($null -ne $ResolvedNormalFg) { $Sender.Foreground = $ResolvedNormalFg }
             }).GetNewClosure())
 
     Stop-FunctionMeasurement -FunctionName "Add-HoverVisualState"
-} # function Add-HoverVisualState
+} # END function Add-HoverVisualState
 
 #endregion #2 Base UI Control Actions
 
@@ -1651,37 +1650,37 @@ function New-BaseControl {
     $ReturnValue = [System.Management.Automation.LanguagePrimitives]::ConvertTo($Parameters, $TargetType)
     Stop-FunctionMeasurement -FunctionName $FunctionName
     return $ReturnValue
-} # function New-BaseControl
+} # END function New-BaseControl
 
 function New-BaseWindow {
     param( [hashtable]$Parameters = @{} )
     return (New-BaseControl -TargetType ([System.Windows.Window]) -FunctionName 'New-BaseWindow' -Parameters $Parameters)
-} # function New-BaseWindow
+} # END function New-BaseWindow
 
 function New-BaseBorder {
     param( [hashtable]$Parameters = @{} )
     return (New-BaseControl -TargetType ([System.Windows.Controls.Border]) -FunctionName 'New-BaseBorder' -Parameters $Parameters)
-} # function New-BaseBorder
+} # END function New-BaseBorder
 
 function New-BaseStackPanel {
     param( [hashtable]$Parameters = @{} )
     return (New-BaseControl -TargetType ([System.Windows.Controls.StackPanel]) -FunctionName 'New-BaseStackPanel' -Parameters $Parameters)
-} # function New-BaseStackPanel
+} # END function New-BaseStackPanel
 
 function New-BaseScrollViewer {
     param( [hashtable]$Parameters = @{} )
     return (New-BaseControl -TargetType ([System.Windows.Controls.ScrollViewer]) -FunctionName 'New-BaseScrollViewer' -Parameters $Parameters)
-} # function New-BaseScrollViewer
+} # END function New-BaseScrollViewer
 
 function New-BaseDockPanel {
     param( [hashtable]$Parameters = @{} )
     return (New-BaseControl -TargetType ([System.Windows.Controls.DockPanel]) -FunctionName 'New-BaseDockPanel' -Parameters $Parameters)
-} # function New-BaseDockPanel
+} # END function New-BaseDockPanel
 
 function New-BaseTextBox {
     param( [hashtable]$Parameters = @{} )
     return (New-BaseControl -TargetType ([System.Windows.Controls.TextBox]) -FunctionName 'New-BaseTextBox' -Parameters $Parameters)
-} # function New-BaseTextBox
+} # END function New-BaseTextBox
 
 function New-BaseTextBlock {
     param( [hashtable]$Parameters = @{} )
@@ -1694,7 +1693,7 @@ function New-BaseTextBlock {
     }
 
     Stop-FunctionMeasurement -FunctionName 'New-BaseTextBlock'
-} # function New-BaseTextBlock
+} # END function New-BaseTextBlock
 
 function New-BaseRichTextBox {
     param( [hashtable]$Parameters = @{} )
@@ -1724,37 +1723,37 @@ function New-BaseRichTextBox {
     $ReturnValue = $RichTextBox
     Stop-FunctionMeasurement -FunctionName 'New-BaseRichTextBox'
     return $ReturnValue
-} # function New-BaseRichTextBox
+} # END function New-BaseRichTextBox
 
 function New-BaseButton {
     param( [hashtable]$Parameters = @{} )
     return (New-BaseControl -TargetType ([System.Windows.Controls.Button]) -FunctionName 'New-BaseButton' -Parameters $Parameters)
-} # function New-BaseButton
+} # END function New-BaseButton
 
 function New-BaseCheckBox {
     param( [hashtable]$Parameters = @{} )
     return (New-BaseControl -TargetType ([System.Windows.Controls.CheckBox]) -FunctionName 'New-BaseCheckBox' -Parameters $Parameters -ApplyDefaultInputStyle)
-} # function New-BaseCheckBox
+} # END function New-BaseCheckBox
 
 function New-BaseRadioButton {
     param( [hashtable]$Parameters = @{} )
     return (New-BaseControl -TargetType ([System.Windows.Controls.RadioButton]) -FunctionName 'New-BaseRadioButton' -Parameters $Parameters -ApplyDefaultInputStyle)
-} # function New-BaseRadioButton
+} # END function New-BaseRadioButton
 
 function New-BaseSeparator {
     param( [hashtable]$Parameters = @{} )
     return (New-BaseControl -TargetType ([System.Windows.Controls.Separator]) -FunctionName 'New-BaseSeparator' -Parameters $Parameters)
-} # function New-BaseSeparator
+} # END function New-BaseSeparator
 
 function New-BaseComboBox {
     param( [hashtable]$Parameters = @{} )
     return (New-BaseControl -TargetType ([System.Windows.Controls.ComboBox]) -FunctionName 'New-BaseComboBox' -Parameters $Parameters)
-} # function New-BaseComboBox
+} # END function New-BaseComboBox
 
 function New-BaseMenu {
     param( [hashtable]$Parameters = @{} )
     return (New-BaseControl -TargetType ([System.Windows.Controls.Menu]) -FunctionName 'New-BaseMenu' -Parameters $Parameters)
-} # function New-BaseMenu
+} # END function New-BaseMenu
 
 function New-BaseMenuItem {
     param( [hashtable]$Parameters = @{} )
@@ -1764,9 +1763,9 @@ function New-BaseMenuItem {
     try {
         $MenuItem = [System.Windows.Controls.MenuItem]$Parameters
         $MenuItem.Add_SubmenuOpened({
-                param($s, $e)
-                if ($e.Source -ne $s) { return }
-                $Popup = $s.Template.FindName('PART_Popup', $s)
+                param($Sender, $EventArgs)
+                if ($EventArgs.Source -ne $Sender) { return }
+                $Popup = $Sender.Template.FindName('PART_Popup', $Sender)
                 if ($Popup) {
                     $Popup.HorizontalOffset = $SubMenuOverlapOffset
                 }
@@ -1778,12 +1777,12 @@ function New-BaseMenuItem {
     }
 
     Stop-FunctionMeasurement -FunctionName 'New-BaseMenuItem'
-} # function New-BaseMenuItem
+} # END function New-BaseMenuItem
 
 function New-BasePasswordBox {
     param( [hashtable]$Parameters = @{} )
     return (New-BaseControl -TargetType ([System.Windows.Controls.PasswordBox]) -FunctionName 'New-BasePasswordBox' -Parameters $Parameters)
-} # function New-BasePasswordBox
+} # END function New-BasePasswordBox
 
 #endregion #2 Base UI Control Elements
 
@@ -1826,7 +1825,7 @@ function Reset-ArrayIndexes {
         }
     }
     Stop-FunctionMeasurement -FunctionName "Reset-ArrayIndexes"
-} # function Reset-ArrayIndexes
+} # END function Reset-ArrayIndexes
 
 function Build-Object {
     param(
@@ -1909,7 +1908,7 @@ function Build-Object {
 
     Write-Host '[FIN] Build-Object'
     Stop-FunctionMeasurement -FunctionName "Build-Object"
-} # function Build-Object
+} # END function Build-Object
 
 function Add-ContentToWrapper {
     param( [ref]$Wrapper, [ref]$Content )
@@ -1924,7 +1923,7 @@ function Add-ContentToWrapper {
         Add-ScriptExecutionError -Context 'Add-ContentToWrapper' -ErrorRecord "$($Wrapper.Name) $($Content.Value.Name) $($_)"
     }
     Stop-FunctionMeasurement -FunctionName "Add-ContentToWrapper"
-} # function Add-ContentToWrapper
+} # END function Add-ContentToWrapper
 
 function Add-CustomMenuChild {
     param( [ref]$Wrapper, [ref]$Child, [int]$Index = 0 )
@@ -1939,7 +1938,7 @@ function Add-CustomMenuChild {
         Add-ScriptExecutionError -Context 'Add-CustomMenuChild' -ErrorRecord $_
     }
     Stop-FunctionMeasurement -FunctionName "Add-CustomMenuChild"
-} # function Add-CustomMenuChild
+} # END function Add-CustomMenuChild
 
 function Remove-CustomMenuChild {
     param( [ref]$Wrapper, [ref]$Child )
@@ -1952,7 +1951,7 @@ function Remove-CustomMenuChild {
         Add-ScriptExecutionError -Context 'Remove-CustomMenuChild' -ErrorRecord $_
     }
     Stop-FunctionMeasurement -FunctionName "Remove-CustomMenuChild"
-} # function Remove-CustomMenuChild
+} # END function Remove-CustomMenuChild
 
 function Add-ChildToItemsButtonMenu {
     param( [ref]$Item, [ref]$Child, [int]$Index = -1 )
@@ -1987,7 +1986,7 @@ function Add-ChildToItemsButtonMenu {
         $ResolvedItem.Tag.ExtraMenuItems.Insert($Index, $Child.Value) | Out-Null
     }
     Stop-FunctionMeasurement -FunctionName "Add-ChildToItemsButtonMenu"
-} # function Add-ChildToItemsButtonMenu
+} # END function Add-ChildToItemsButtonMenu
 
 function Add-ChildrenToItemsButtonMenu {
     param(
@@ -2001,7 +2000,7 @@ function Add-ChildrenToItemsButtonMenu {
         }
     }
     Stop-FunctionMeasurement -FunctionName "Add-ChildrenToItemsButtonMenu"
-} # function Add-ChildrenToItemsButtonMenu
+} # END function Add-ChildrenToItemsButtonMenu
 
 function Remove-ChildToItemsButtonMenu {
     param( [ref]$Item, [ref]$Child )
@@ -2018,7 +2017,7 @@ function Remove-ChildToItemsButtonMenu {
         Add-ScriptExecutionError -Context 'Remove-ChildToItemsButtonMenu' -ErrorRecord $_
     }
     Stop-FunctionMeasurement -FunctionName "Remove-ChildToItemsButtonMenu"
-} # function Remove-ChildToItemsButtonMenu
+} # END function Remove-ChildToItemsButtonMenu
 
 function Get-MenuItemRelativePriority {
     param(
@@ -2057,7 +2056,7 @@ function Get-MenuItemRelativePriority {
     if ($ItemName -like "*$DeleteButtonNameSuffix") { return 80 }
     Stop-FunctionMeasurement -FunctionName "Get-MenuItemRelativePriority"
     return 100
-} # function Get-MenuItemRelativePriority
+} # END function Get-MenuItemRelativePriority
 
 function Get-MenuRelativeInsertIndex {
     param(
@@ -2067,15 +2066,15 @@ function Get-MenuRelativeInsertIndex {
     )
     Start-FunctionMeasurement -FunctionName "Get-MenuRelativeInsertIndex"
     $TargetPriority = Get-MenuItemRelativePriority -MenuItem $Item -MenuType $MenuType
-    for ($i = 0; $i -lt $MenuContainer.Items.Count; $i++) {
-        $ExistingPriority = Get-MenuItemRelativePriority -MenuItem $MenuContainer.Items[$i] -MenuType $MenuType
+    for ($Index = 0; $Index -lt $MenuContainer.Items.Count; $Index++) {
+        $ExistingPriority = Get-MenuItemRelativePriority -MenuItem $MenuContainer.Items[$Index] -MenuType $MenuType
         if ($ExistingPriority -gt $TargetPriority) {
-            return $i
+            return $Index
         }
     }
     Stop-FunctionMeasurement -FunctionName "Get-MenuRelativeInsertIndex"
     return $MenuContainer.Items.Count
-} # function Get-MenuRelativeInsertIndex
+} # END function Get-MenuRelativeInsertIndex
 
 function Move-MenuItemBetweenMenus {
     param(
@@ -2101,7 +2100,7 @@ function Move-MenuItemBetweenMenus {
         Add-ChildToItemsButtonMenu ([ref]$Parent) ([ref]$Item) $InsertIndex
     }
     Stop-FunctionMeasurement -FunctionName "Move-MenuItemBetweenMenus"
-} # function Move-MenuItemBetweenMenus
+} # END function Move-MenuItemBetweenMenus
 
 function Clear-SingleContentElement {
     param(
@@ -2125,7 +2124,7 @@ function Clear-SingleContentElement {
         }
     }
     Stop-FunctionMeasurement -FunctionName "Clear-SingleContentElement"
-} # function Clear-SingleContentElement
+} # END function Clear-SingleContentElement
 
 function Clear-WrapperContent {
     param(
@@ -2137,7 +2136,7 @@ function Clear-WrapperContent {
         Clear-SingleContentElement -Element $Element
     }
     Stop-FunctionMeasurement -FunctionName "Clear-WrapperContent"
-} # function Clear-WrapperContent
+} # END function Clear-WrapperContent
 
 function Get-RandomValuesConfiguration {
     param(
@@ -2198,7 +2197,7 @@ function Get-RandomValuesConfiguration {
     }
     Stop-FunctionMeasurement -FunctionName 'Get-RandomValuesConfiguration'
     return $DefaultConfiguration
-} # function Get-RandomValuesConfiguration
+} # END function Get-RandomValuesConfiguration
 
 function Get-RandomStringFromRegularExpression {
     param(
@@ -2243,8 +2242,8 @@ function Get-RandomStringFromRegularExpression {
                 $StartAscii = [int][char]$CurrentCharacter
                 $EndAscii = [int][char]$EndCharacter
                 if ($StartAscii -le $EndAscii) {
-                    for ($c = $StartAscii; $c -le $EndAscii; $c++) {
-                        [void]$ClassCharacters.Add([char]$c)
+                    for ($CharacterCode = $StartAscii; $CharacterCode -le $EndAscii; $CharacterCode++) {
+                        [void]$ClassCharacters.Add([char]$CharacterCode)
                     }
                 }
                 else {
@@ -2260,8 +2259,8 @@ function Get-RandomStringFromRegularExpression {
 
         if ($Negated) {
             $Remaining = New-Object System.Collections.Generic.List[char]
-            foreach ($p in $Printable) {
-                if (-not $ClassCharacters.Contains($p)) { $Remaining.Add($p) }
+            foreach ($PrintableCharacter in $Printable) {
+                if (-not $ClassCharacters.Contains($PrintableCharacter)) { $Remaining.Add($PrintableCharacter) }
             }
             return $Remaining
         }
@@ -2306,12 +2305,12 @@ function Get-RandomStringFromRegularExpression {
     $ParseSequence = {
         $Result = New-Object System.Text.StringBuilder
         while ($Index -lt $Length) {
-            $Char = $Pattern[$Index]
-            if ($Char -eq ')' -or $Char -eq '|') { break }
-            if ($Char -eq '^' -or $Char -eq '$') { $Index++; continue }
+            $Character = $Pattern[$Index]
+            if ($Character -eq ')' -or $Character -eq '|') { break }
+            if ($Character -eq '^' -or $Character -eq '$') { $Index++; continue }
 
             $Generator = $null
-            if ($Char -eq '(') {
+            if ($Character -eq '(') {
                 $Index++
                 $SubPatternIndex = $Index
                 $NestingLevel = 1
@@ -2340,7 +2339,7 @@ function Get-RandomStringFromRegularExpression {
                     Get-RandomStringFromRegularExpression -Pattern $Selected -UnboundedRepetitionMaximum $UnboundedRepetitionMaximum
                 }
             }
-            elseif ($Char -eq '[') {
+            elseif ($Character -eq '[') {
                 $Index++
                 $ClassPool = . $ParseClass
                 $Generator = {
@@ -2350,7 +2349,7 @@ function Get-RandomStringFromRegularExpression {
                     else { '' }
                 }
             }
-            elseif ($Char -eq '\') {
+            elseif ($Character -eq '\') {
                 $Index++
                 if ($Index -lt $Length) {
                     $Escaped = $Pattern[$Index]
@@ -2363,18 +2362,18 @@ function Get-RandomStringFromRegularExpression {
                     }
                 }
             }
-            elseif ($Char -eq '.') {
+            elseif ($Character -eq '.') {
                 $Index++
                 $Generator = { $Printable[(Get-Random -Minimum 0 -Maximum $Printable.Length)] }
             }
             else {
                 $Index++
-                $LiteralChar = [string]$Char
+                $LiteralChar = [string]$Character
                 $Generator = { $LiteralChar }
             }
 
             $Count = . $ParseQuantifier
-            for ($k = 0; $k -lt $Count; $k++) {
+            for ($RepetitionIndex = 0; $RepetitionIndex -lt $Count; $RepetitionIndex++) {
                 [void]$Result.Append((& $Generator))
             }
         }
@@ -2384,13 +2383,13 @@ function Get-RandomStringFromRegularExpression {
     $BranchesTop = New-Object System.Collections.Generic.List[string]
     $TopStart = 0
     $Nesting = 0
-    for ($i = 0; $i -lt $Length; $i++) {
-        if ($Pattern[$i] -eq '\' -and $i + 1 -lt $Length) { $i++; continue }
-        if ($Pattern[$i] -eq '(') { $Nesting++ }
-        elseif ($Pattern[$i] -eq ')') { $Nesting-- }
-        elseif ($Pattern[$i] -eq '|' -and $Nesting -eq 0) {
-            $BranchesTop.Add($Pattern.Substring($TopStart, $i - $TopStart))
-            $TopStart = $i + 1
+    for ($Index = 0; $Index -lt $Length; $Index++) {
+        if ($Pattern[$Index] -eq '\' -and $Index + 1 -lt $Length) { $Index++; continue }
+        if ($Pattern[$Index] -eq '(') { $Nesting++ }
+        elseif ($Pattern[$Index] -eq ')') { $Nesting-- }
+        elseif ($Pattern[$Index] -eq '|' -and $Nesting -eq 0) {
+            $BranchesTop.Add($Pattern.Substring($TopStart, $Index - $TopStart))
+            $TopStart = $Index + 1
         }
     }
     $BranchesTop.Add($Pattern.Substring($TopStart, $Length - $TopStart))
@@ -2409,7 +2408,7 @@ function Get-RandomStringFromRegularExpression {
 
     Stop-FunctionMeasurement -FunctionName 'Get-RandomStringFromRegularExpression'
     return $Output
-} # function Get-RandomStringFromRegularExpression
+} # END function Get-RandomStringFromRegularExpression
 
 function Get-RandomCustomString {
     param(
@@ -2480,7 +2479,7 @@ function Get-RandomCustomString {
 
     Stop-FunctionMeasurement -FunctionName 'Get-RandomCustomString'
     return $GeneratedString
-} # function Get-RandomCustomString
+} # END function Get-RandomCustomString
 
 function Set-WrapperRandomContent {
     param(
@@ -2528,9 +2527,9 @@ function Set-WrapperRandomContent {
     }
 
     $DateTimePickers = Get-CustomDateTimePickers -Wrapper $Wrapper
-    :DateTimePickers foreach ($DTP in $DateTimePickers) {
-        if ((Get-IsLocked ([ref]$DTP))) { continue DateTimePickers }
-        $DateBox = Find-ObjectWhere -Object ([ref]$DTP) -FindWhere { $_.Name -eq $ContentDateTimeDisplayTextBoxName } -FindMax 1
+    :DateTimePickers foreach ($DateTimePicker in $DateTimePickers) {
+        if ((Get-IsLocked ([ref]$DateTimePicker))) { continue DateTimePickers }
+        $DateBox = Find-ObjectWhere -Object ([ref]$DateTimePicker) -FindWhere { $_.Name -eq $ContentDateTimeDisplayTextBoxName } -FindMax 1
         if ($DateBox) {
             Restore-ElementSearchStyle -Element $DateBox
             $DateBox.Text = (Get-Date).AddDays((Get-Random -Minimum -30 -Maximum 30)).ToString('yyyy-MM-dd HH:mm:ss')
@@ -2538,7 +2537,7 @@ function Set-WrapperRandomContent {
     }
 
     Stop-FunctionMeasurement -FunctionName 'Set-WrapperRandomContent'
-} # function Set-WrapperRandomContent
+} # END function Set-WrapperRandomContent
 
 function Set-DisableEnableButtonVisualState {
     param(
@@ -2565,7 +2564,7 @@ function Set-DisableEnableButtonVisualState {
     }
 
     Stop-FunctionMeasurement -FunctionName 'Set-DisableEnableButtonVisualState'
-} # function Set-DisableEnableButtonVisualState
+} # END function Set-DisableEnableButtonVisualState
 
 function Confirm-ArrayEnableButton {
     param( [ref]$Item )
@@ -2633,7 +2632,7 @@ function Confirm-ArrayEnableButton {
         Set-DisableEnableButtonVisualState -Button $ArrayButton -IsDisabled $false
     }
     Stop-FunctionMeasurement -FunctionName "Confirm-ArrayEnableButton"
-} # function Confirm-ArrayEnableButton
+} # END function Confirm-ArrayEnableButton
 
 function Update-ArrayHeaderDescription {
     param(
@@ -2679,7 +2678,7 @@ function Update-ArrayHeaderDescription {
         $DescBlock.Text = "$BaseDescription`[$EnabledCount/$TotalCount]"
     }
     Stop-FunctionMeasurement -FunctionName 'Update-ArrayHeaderDescription'
-} # function Update-ArrayHeaderDescription
+} # END function Update-ArrayHeaderDescription
 
 function Update-ArrayButtonsState {
     param(
@@ -2733,22 +2732,22 @@ function Update-ArrayButtonsState {
     Update-ArrayHeaderDescription -Wrapper $Target
 
     Stop-FunctionMeasurement -FunctionName 'Update-ArrayButtonsState'
-} # function Update-ArrayButtonsState
+} # END function Update-ArrayButtonsState
 
-function Sync-ArraySlotState {
+function Synchronize-ArraySlotState {
     param(
         [Parameter(Mandatory)]$ContentSlot,
         $ContainerWrapper = $null
     )
-    Start-FunctionMeasurement -FunctionName "Sync-ArraySlotState"
+    Start-FunctionMeasurement -FunctionName "Synchronize-ArraySlotState"
     $TargetSlot = Resolve-TargetElement $ContentSlot
     if (-not $TargetSlot) { return }
     Reset-ArrayIndexes ([ref]$TargetSlot)
     $SyncTarget = if ($ContainerWrapper) { $ContainerWrapper } else { $TargetSlot }
     Confirm-ArrayEnableButton -Item ([ref]$SyncTarget)
     Update-ArrayButtonsState -Wrapper $SyncTarget
-    Stop-FunctionMeasurement -FunctionName "Sync-ArraySlotState"
-} # function Sync-ArraySlotState
+    Stop-FunctionMeasurement -FunctionName "Synchronize-ArraySlotState"
+} # END function Synchronize-ArraySlotState
 
 function Remove-ArraySlotItem {
     param(
@@ -2781,13 +2780,13 @@ function Remove-ArraySlotItem {
     if ($ParentSlot -and $ParentSlot.Children) {
         $ParentSlot.Children.Remove($Item)
         if ($SyncSlotState) {
-            Sync-ArraySlotState -ContentSlot $ParentSlot -ContainerWrapper $ContainerWrapper
+            Synchronize-ArraySlotState -ContentSlot $ParentSlot -ContainerWrapper $ContainerWrapper
         }
     }
 
     Stop-FunctionMeasurement -FunctionName "Remove-ArraySlotItem"
     return $true
-} # function Remove-ArraySlotItem
+} # END function Remove-ArraySlotItem
 
 function Clear-ContentSlotArrayItems {
     param(
@@ -2802,9 +2801,9 @@ function Clear-ContentSlotArrayItems {
     foreach ($Child in @($TargetSlot.Children)) {
         [void](Remove-ArraySlotItem -TargetItem $Child -ArrayContainer $TargetSlot)
     }
-    Sync-ArraySlotState -ContentSlot $TargetSlot -ContainerWrapper $ContainerWrapper
+    Synchronize-ArraySlotState -ContentSlot $TargetSlot -ContainerWrapper $ContainerWrapper
     Stop-FunctionMeasurement -FunctionName "Clear-ContentSlotArrayItems"
-} # function Clear-ContentSlotArrayItems
+} # END function Clear-ContentSlotArrayItems
 
 #endregion #3 Content Wrapper Actions
 
@@ -2827,11 +2826,11 @@ function New-CustomMenu {
         Visibility = 'Collapsed'
     }
     $MenuItem.Add_SubmenuOpened({
-            param($s, $e)
-            if ($e.Source -ne $s) { return }
-            $ParentWrapper = Get-ParentWrapperBorder -Element $s
+            param($Sender, $EventArgs)
+            if ($EventArgs.Source -ne $Sender) { return }
+            $ParentWrapper = Get-ParentWrapperBorder -Element $Sender
             if ($ParentWrapper) {
-                Ensure-WrapperActionButtons -Element $s
+                Ensure-WrapperActionButtons -Element $Sender
                 Update-WrapperPasteButtonState -Wrapper $ParentWrapper
             }
         })
@@ -2841,7 +2840,7 @@ function New-CustomMenu {
     $Menu
 
     Stop-FunctionMeasurement -FunctionName 'New-CustomMenu'
-} # function New-CustomMenu
+} # END function New-CustomMenu
 
 function New-MenuTriggerButton {
     param(
@@ -2873,13 +2872,13 @@ function New-MenuTriggerButton {
         -NormalBackground ([System.Windows.Media.Brushes]::Transparent)
 
     $TriggerButton.Add_Click({
-            param($s, $e)
-            Invoke-UniversalMenuTriggerClick -TriggerButton $s
+            param($Sender, $EventArgs)
+            Invoke-UniversalMenuTriggerClick -TriggerButton $Sender
         })
     $ReturnValue = $TriggerButton
     Stop-FunctionMeasurement -FunctionName 'New-MenuTriggerButton'
     return $ReturnValue
-} # function New-MenuTriggerButton
+} # END function New-MenuTriggerButton
 
 function Get-UniversalSharedMenu {
     Start-FunctionMeasurement -FunctionName 'Get-UniversalSharedMenu'
@@ -2926,18 +2925,18 @@ function Get-UniversalSharedMenu {
         -IncludeArrayItemActions
 
     $ButtonsByName = @{}
-    foreach ($Btn in $Buttons) {
-        if ($Btn) {
-            [void]$MenuItem.Items.Add($Btn)
-            if ($Btn.Name) {
-                $ButtonsByName[$Btn.Name] = $Btn
+    foreach ($Button in $Buttons) {
+        if ($Button) {
+            [void]$MenuItem.Items.Add($Button)
+            if ($Button.Name) {
+                $ButtonsByName[$Button.Name] = $Button
             }
         }
     }
 
     $MenuItem.Add_SubmenuOpened({
-            param($s, $e)
-            if ($e.Source -ne $s) { return }
+            param($Sender, $EventArgs)
+            if ($EventArgs.Source -ne $Sender) { return }
             if ($script:UniversalSharedMenu -and $script:UniversalSharedMenu.Tag -is [hashtable] -and $script:UniversalSharedMenu.Tag.ActiveWrapper) {
                 $ActiveWrapper = $script:UniversalSharedMenu.Tag.ActiveWrapper
                 Update-WrapperPasteButtonState -Wrapper $ActiveWrapper
@@ -2954,7 +2953,7 @@ function Get-UniversalSharedMenu {
     $script:UniversalSharedMenu = $Menu
     Stop-FunctionMeasurement -FunctionName 'Get-UniversalSharedMenu'
     return $script:UniversalSharedMenu
-} # function Get-UniversalSharedMenu
+} # END function Get-UniversalSharedMenu
 
 function Update-UniversalMenuActionsVisibility {
     param(
@@ -3100,7 +3099,7 @@ function Update-UniversalMenuActionsVisibility {
     Update-WrapperPasteButtonState -Wrapper $ResolvedWrapper
 
     Stop-FunctionMeasurement -FunctionName 'Update-UniversalMenuActionsVisibility'
-} # function Update-UniversalMenuActionsVisibility
+} # END function Update-UniversalMenuActionsVisibility
 
 function Invoke-UniversalMenuTriggerClick {
     param(
@@ -3170,7 +3169,7 @@ function Invoke-UniversalMenuTriggerClick {
     }
 
     Stop-FunctionMeasurement -FunctionName 'Invoke-UniversalMenuTriggerClick'
-} # function Invoke-UniversalMenuTriggerClick
+} # END function Invoke-UniversalMenuTriggerClick
 
 function Detach-UniversalSharedMenu {
     param(
@@ -3203,7 +3202,7 @@ function Detach-UniversalSharedMenu {
     }
 
     Stop-FunctionMeasurement -FunctionName 'Detach-UniversalSharedMenu'
-} # function Detach-UniversalSharedMenu
+} # END function Detach-UniversalSharedMenu
 
 function New-ContentHeader {
     param(
@@ -3244,14 +3243,14 @@ function New-ContentHeader {
     }
     # Double-click title bar toggles minimize/maximize
     $ContentHeaderTitleBorder.Add_MouseLeftButtonDown({
-            param($s, $e)
-            if ($e.ClickCount -eq 2) {
-                $ParentBorder = Get-ParentWrapperBorder -Element $s -HeaderOnly
+            param($Sender, $EventArgs)
+            if ($EventArgs.ClickCount -eq 2) {
+                $ParentBorder = Get-ParentWrapperBorder -Element $Sender -HeaderOnly
                 if ($ParentBorder) {
                     $MinMaxButton = Get-WrapperOwnActionButton -Element $ParentBorder -Name $MinMaxButtonName
                     if ($MinMaxButton) {
-                        Invoke-MinMaxButtonClick $MinMaxButton $e
-                        $e.Handled = $true
+                        Invoke-MinMaxButtonClick $MinMaxButton $EventArgs
+                        $EventArgs.Handled = $true
                     }
                 }
             }
@@ -3351,7 +3350,7 @@ function New-ContentHeader {
     $ReturnValue = $ContentHeaderBorder
     Stop-FunctionMeasurement -FunctionName 'New-ContentHeader'
     return $ReturnValue
-} # function New-ContentHeader
+} # END function New-ContentHeader
 
 function New-ContentBorder {
     param(
@@ -3385,7 +3384,7 @@ function New-ContentBorder {
 
     Stop-FunctionMeasurement -FunctionName 'New-ContentBorder'
     return $Border
-} # function New-ContentBorder
+} # END function New-ContentBorder
 
 #endregion #3 Content Wrapper Elements
 
@@ -3396,21 +3395,21 @@ function New-ContentBorder {
 #region #3 Content Controls Processes
 
 function Invoke-ConstructButtonClick {
-    param($s, $e)
+    param($Sender, $EventArgs)
     Start-FunctionMeasurement -FunctionName 'Invoke-ConstructButtonClick'
-    if ($s.Header -eq ($ConstructButtonHeader + ' All')) {
-        $ContentHeaderBorder = Find-ObjectWhere -Object ([ref]$s) -FindWhere { $_.Name -eq $ContentHeaderBorderName } -DigProperties 'Parent' -FindMax 1
+    if ($Sender.Header -eq ($ConstructButtonHeader + ' All')) {
+        $ContentHeaderBorder = Find-ObjectWhere -Object ([ref]$Sender) -FindWhere { $_.Name -eq $ContentHeaderBorderName } -DigProperties 'Parent' -FindMax 1
         $Constructs = Find-ObjectWhere -Object $ContentHeaderBorder -FindWhere { $_.Name -eq $ConstructName }
         :Constructs foreach ($Construct in $Constructs) {
             Build-Object -Object ([ref]$Construct)
         } # Constructs
     }
     else {
-        Build-Object -Object ([ref]$s)
+        Build-Object -Object ([ref]$Sender)
     }
 
     Stop-FunctionMeasurement -FunctionName 'Invoke-ConstructButtonClick'
-} # function Invoke-ConstructButtonClick
+} # END function Invoke-ConstructButtonClick
 
 function New-TypeContent {
     param(
@@ -3527,7 +3526,7 @@ function New-TypeContent {
             ToolTip = $(if ($ConstructArray) { $ConstructButtonAllToolTip } else { $ConstructButtonToolTip })
         }
 
-        $ConstructButton.Add_Click({ param($s, $e) Invoke-ConstructButtonClick $s $e })
+        $ConstructButton.Add_Click({ param($Sender, $EventArgs) Invoke-ConstructButtonClick $Sender $EventArgs })
 
         if ($ConstructArray) {
             Add-LockableButtonToolTip -Button $ConstructButton -ToolTip $ConstructButtonAllToolTip
@@ -3546,7 +3545,7 @@ function New-TypeContent {
     $ReturnValue = $Top
     Stop-FunctionMeasurement -FunctionName 'New-TypeContent'
     return $ReturnValue
-} # function New-TypeContent
+} # END function New-TypeContent
 
 function New-ContentWrapper {
     param(
@@ -3572,8 +3571,7 @@ function New-ContentWrapper {
     $ReturnValue = $Wrapper
     Stop-FunctionMeasurement -FunctionName 'New-ContentWrapper'
     return $ReturnValue
-
-} # function New-ContentWrapper
+} # END function New-ContentWrapper
 
 function Add-ArrayFunctionality {
     param(
@@ -3662,7 +3660,7 @@ function Add-ArrayFunctionality {
     }
 
     Stop-FunctionMeasurement -FunctionName "Add-ArrayFunctionality"
-} # function Add-ArrayFunctionality
+} # END function Add-ArrayFunctionality
 
 #endregion #3 Content Controls Processes
 
@@ -3712,7 +3710,7 @@ function Get-ContentValue {
         return $Value
     }
     else { return $null }
-} # function Get-ContentValue
+} # END function Get-ContentValue
 
 #endregion #4 Content Value
 
@@ -3763,7 +3761,7 @@ function New-ModalDialogButton {
     $Button = New-BaseButton $Parameters
     Stop-FunctionMeasurement -FunctionName "New-ModalDialogButton"
     return $Button
-} # function New-ModalDialogButton
+} # END function New-ModalDialogButton
 
 function New-DialogMessageTextBlock {
     param([Parameter(Mandatory)][string]$Message)
@@ -3777,7 +3775,7 @@ function New-DialogMessageTextBlock {
     }
     Stop-FunctionMeasurement -FunctionName "New-DialogMessageTextBlock"
     return $TextBlock
-} # function New-DialogMessageTextBlock
+} # END function New-DialogMessageTextBlock
 
 function New-QuickSetModalDialog {
     param(
@@ -3907,7 +3905,7 @@ function New-QuickSetModalDialog {
     $ReturnValue = $DialogResultContainer.Value
     Stop-FunctionMeasurement -FunctionName 'New-QuickSetModalDialog'
     return $ReturnValue
-} # function New-QuickSetModalDialog
+} # END function New-QuickSetModalDialog
 
 
 function Show-QuickSetInputDialog {
@@ -3951,7 +3949,7 @@ function Show-QuickSetInputDialog {
     }
     Stop-FunctionMeasurement -FunctionName "Show-QuickSetInputDialog"
     return $ReturnValue
-} # function Show-QuickSetInputDialog
+} # END function Show-QuickSetInputDialog
 
 
 function Show-QuickSetConfirmDialog {
@@ -3975,7 +3973,7 @@ function Show-QuickSetConfirmDialog {
     $ReturnValue = ($Result -eq $true)
     Stop-FunctionMeasurement -FunctionName "Show-QuickSetConfirmDialog"
     return $ReturnValue
-} # function Show-QuickSetConfirmDialog
+} # END function Show-QuickSetConfirmDialog
 
 function Show-QuickSetErrorMessageBox {
     param(
@@ -3985,7 +3983,7 @@ function Show-QuickSetErrorMessageBox {
     Start-FunctionMeasurement -FunctionName "Show-QuickSetErrorMessageBox"
     [System.Windows.MessageBox]::Show("Error $Action QuickSet: $ErrorRecord", "QuickSet Error") | Out-Null
     Stop-FunctionMeasurement -FunctionName "Show-QuickSetErrorMessageBox"
-} # function Show-QuickSetErrorMessageBox
+} # END function Show-QuickSetErrorMessageBox
 
 function Show-QuickSetSavePromptDialog {
     param(
@@ -4011,7 +4009,7 @@ function Show-QuickSetSavePromptDialog {
 
     Stop-FunctionMeasurement -FunctionName "Show-QuickSetSavePromptDialog"
     return $Result
-} # function Show-QuickSetSavePromptDialog
+} # END function Show-QuickSetSavePromptDialog
 
 function Show-RandomValuesConfigurationDialog {
     param(
@@ -4474,9 +4472,9 @@ function Show-RandomValuesConfigurationDialog {
     $MainStackPanel.Children.Add($PreviewDock) | Out-Null
 
     $PreviewTextBlock.Add_PreviewMouseLeftButtonDown({
-            param($s, $e)
-            if (-not [string]::IsNullOrEmpty($s.Text) -and $s.Text -ne '(empty pattern)' -and $s.Text -ne '(invalid pattern)') {
-                [System.Windows.Clipboard]::SetText($s.Text)
+            param($Sender, $EventArgs)
+            if (-not [string]::IsNullOrEmpty($Sender.Text) -and $Sender.Text -ne '(empty pattern)' -and $Sender.Text -ne '(invalid pattern)') {
+                [System.Windows.Clipboard]::SetText($Sender.Text)
                 $PreviewFeedbackTextBlock.Text = 'Copied!'
             }
         })
@@ -4631,7 +4629,7 @@ function Show-RandomValuesConfigurationDialog {
 
     Stop-FunctionMeasurement -FunctionName 'Show-RandomValuesConfigurationDialog'
     return $Result
-} # function Show-RandomValuesConfigurationDialog
+} # END function Show-RandomValuesConfigurationDialog
 
 function Get-QuickSetTypeDirectory {
     param($Type)
@@ -4662,7 +4660,7 @@ function Get-QuickSetTypeDirectory {
     }
     Stop-FunctionMeasurement -FunctionName "Get-QuickSetTypeDirectory"
     return $TypeDir
-} # function Get-QuickSetTypeDirectory
+} # END function Get-QuickSetTypeDirectory
 
 function Get-WrapperTargetType {
     param([Parameter(Mandatory)]$Wrapper)
@@ -4708,13 +4706,13 @@ function Get-WrapperTargetType {
     }
     Stop-FunctionMeasurement -FunctionName "Get-WrapperTargetType"
     return [object]
-} # function Get-WrapperTargetType
+} # END function Get-WrapperTargetType
 
 function Get-QuickSetMenuFromSender {
-    param($s)
+    param($Sender)
     Start-FunctionMeasurement -FunctionName "Get-QuickSetMenuFromSender"
-    if (-not $s) { return $null }
-    $Target = Resolve-TargetElement $s
+    if (-not $Sender) { return $null }
+    $Target = Resolve-TargetElement $Sender
     if ($Target -is [System.Windows.Controls.MenuItem] -and $Target.Name -like "*$QuickSetMenuNameSuffix") {
         return $Target
     }
@@ -4732,15 +4730,15 @@ function Get-QuickSetMenuFromSender {
     if ($Found -is [array]) { return $Found[0] }
     Stop-FunctionMeasurement -FunctionName "Get-QuickSetMenuFromSender"
     return $Found
-} # function Get-QuickSetMenuFromSender
+} # END function Get-QuickSetMenuFromSender
 
 function Get-QuickSetWrapper {
     param(
-        [Parameter(Mandatory)]$s,
+        [Parameter(Mandatory)]$Sender,
         [string]$ActionFrom
     )
     Start-FunctionMeasurement -FunctionName "Get-QuickSetWrapper"
-    $TargetSender = Resolve-TargetElement $s
+    $TargetSender = Resolve-TargetElement $Sender
 
     if (-not $ActionFrom) {
         if ($TargetSender.Name -like "*$QuickSetBadgeNameSuffix") {
@@ -4757,7 +4755,7 @@ function Get-QuickSetWrapper {
     $ContentWrapper = Resolve-ActionTargetWrapper -Sender $TargetSender -ActionFrom $ActionFrom
     Stop-FunctionMeasurement -FunctionName "Get-QuickSetWrapper"
     return $ContentWrapper
-} # function Get-QuickSetWrapper
+} # END function Get-QuickSetWrapper
 
 function Get-WrapperHeaderTitleElement {
     param([Parameter(Mandatory)]$Wrapper)
@@ -4772,7 +4770,7 @@ function Get-WrapperHeaderTitleElement {
     if ($TitleElem -is [array]) { $TitleElem = $TitleElem[0] }
     Stop-FunctionMeasurement -FunctionName "Get-WrapperHeaderTitleElement"
     return $TitleElem
-} # function Get-WrapperHeaderTitleElement
+} # END function Get-WrapperHeaderTitleElement
 
 function Get-IsArrayItem {
     param([Parameter(Mandatory)]$Wrapper)
@@ -4787,7 +4785,7 @@ function Get-IsArrayItem {
     $ItemStack = Find-ObjectWhere -Object ([ref]$Target) -FindWhere { $_.Name -eq $ArrayItemStackName } -DepthMax 2 -FindMax 1
     Stop-FunctionMeasurement -FunctionName "Get-IsArrayItem"
     return ($null -ne $ItemStack)
-} # function Get-IsArrayItem
+} # END function Get-IsArrayItem
 
 function Get-WrapperDisplayName {
     param([Parameter(Mandatory)]$Wrapper)
@@ -4828,7 +4826,7 @@ function Get-WrapperDisplayName {
 
     Stop-FunctionMeasurement -FunctionName "Get-WrapperDisplayName"
     return $null
-} # function Get-WrapperDisplayName
+} # END function Get-WrapperDisplayName
 
 function Set-WrapperDisplayName {
     param(
@@ -4871,7 +4869,7 @@ function Set-WrapperDisplayName {
     }
 
     Stop-FunctionMeasurement -FunctionName 'Set-WrapperDisplayName'
-} # function Set-WrapperDisplayName
+} # END function Set-WrapperDisplayName
 
 function Save-QuickSetFile {
     param(
@@ -4900,7 +4898,7 @@ function Save-QuickSetFile {
 
     Stop-FunctionMeasurement -FunctionName "Save-QuickSetFile"
     return $true
-} # function Save-QuickSetFile
+} # END function Save-QuickSetFile
 
 function Get-WrapperQuickSetValue {
     param(
@@ -4948,9 +4946,9 @@ function Get-WrapperQuickSetValue {
             $RawValue = (Get-ContentValue -Object $Content)
         }
         else {
-            $DTP = if ($Tag.ContainsKey('CustomDateTimePicker') -and $Tag.CustomDateTimePicker) { $Tag.CustomDateTimePicker } else { Find-ObjectWhere -Object ([ref]$Target) -FindWhere { $_.Name -eq $CustomDateTimePickerName } -DepthMax 0 -DepthWhere $StopAtChild -FindMax 1 }
-            if ($DTP) {
-                $RawValue = (Get-ContentValue -Object $DTP)
+            $DateTimePicker = if ($Tag.ContainsKey('CustomDateTimePicker') -and $Tag.CustomDateTimePicker) { $Tag.CustomDateTimePicker } else { Find-ObjectWhere -Object ([ref]$Target) -FindWhere { $_.Name -eq $CustomDateTimePickerName } -DepthMax 0 -DepthWhere $StopAtChild -FindMax 1 }
+            if ($DateTimePicker) {
+                $RawValue = (Get-ContentValue -Object $DateTimePicker)
             }
         }
     }
@@ -4983,7 +4981,7 @@ function Get-WrapperQuickSetValue {
 
     Stop-FunctionMeasurement -FunctionName "Get-WrapperQuickSetValue"
     return $RawValue
-} # function Get-WrapperQuickSetValue
+} # END function Get-WrapperQuickSetValue
 
 function Set-WrapperQuickSetValue {
     param(
@@ -5093,8 +5091,8 @@ function Set-WrapperQuickSetValue {
             Reset-ArrayIndexes ([ref]$ContentSlot)
 
             $SetCount = [Math]::Min($List.Count, $ContentSlot.Children.Count)
-            for ($i = 0; $i -lt $SetCount; $i++) {
-                Set-WrapperQuickSetValue -Wrapper $ContentSlot.Children[$i] -Value $List[$i] -ValuesOnly:$ValuesOnly
+            for ($Index = 0; $Index -lt $SetCount; $Index++) {
+                Set-WrapperQuickSetValue -Wrapper $ContentSlot.Children[$Index] -Value $List[$Index] -ValuesOnly:$ValuesOnly
             }
 
             # Dispatcher frame yielding: renders all items onto the screen once after batch population
@@ -5152,16 +5150,16 @@ function Set-WrapperQuickSetValue {
             }
         }
         else {
-            $DTP = if ($Tag.ContainsKey('CustomDateTimePicker') -and $Tag.CustomDateTimePicker) { $Tag.CustomDateTimePicker }
+            $DateTimePicker = if ($Tag.ContainsKey('CustomDateTimePicker') -and $Tag.CustomDateTimePicker) { $Tag.CustomDateTimePicker }
             else {
                 Find-ObjectWhere -Object ([ref]$Target) -FindWhere { $_.Name -eq $CustomDateTimePickerName } -DepthMax 0 -DepthWhere $StopAtChild -FindMax 1
             }
-            if ($DTP) {
-                $DateBox = if ($DTP.Tag -is [hashtable] -and $DTP.Tag.ContainsKey('DisplayTextBox') -and $DTP.Tag.DisplayTextBox) {
-                    $DTP.Tag.DisplayTextBox
+            if ($DateTimePicker) {
+                $DateBox = if ($DateTimePicker.Tag -is [hashtable] -and $DateTimePicker.Tag.ContainsKey('DisplayTextBox') -and $DateTimePicker.Tag.DisplayTextBox) {
+                    $DateTimePicker.Tag.DisplayTextBox
                 }
                 else {
-                    Find-ObjectWhere -Object ([ref]$DTP) -FindWhere { $_.Name -eq $ContentDateTimeDisplayTextBoxName } -FindMax 1
+                    Find-ObjectWhere -Object ([ref]$DateTimePicker) -FindWhere { $_.Name -eq $ContentDateTimeDisplayTextBoxName } -FindMax 1
                 }
                 if ($DateBox) {
                     Restore-ElementSearchStyle -Element $DateBox
@@ -5186,7 +5184,7 @@ function Set-WrapperQuickSetValue {
     }
 
     Stop-FunctionMeasurement -FunctionName 'Set-WrapperQuickSetValue'
-} # function Set-WrapperQuickSetValue
+} # END function Set-WrapperQuickSetValue
 
 function Clear-WrapperQuickSetValue {
     param([Parameter(Mandatory)]$Wrapper)
@@ -5246,17 +5244,17 @@ function Clear-WrapperQuickSetValue {
         return
     }
 
-    $DTP = Find-ObjectWhere -Object ([ref]$Target) -FindWhere { $_.Name -eq $CustomDateTimePickerName } -DepthMax 0 -DepthWhere $StopAtChild -FindMax 1
-    if ($DTP) {
-        if ((Get-IsLocked ([ref]$DTP))) { return }
-        $DateBox = Find-ObjectWhere -Object ([ref]$DTP) -FindWhere { $_.Name -eq $ContentDateTimeDisplayTextBoxName } -FindMax 1
+    $DateTimePicker = Find-ObjectWhere -Object ([ref]$Target) -FindWhere { $_.Name -eq $CustomDateTimePickerName } -DepthMax 0 -DepthWhere $StopAtChild -FindMax 1
+    if ($DateTimePicker) {
+        if ((Get-IsLocked ([ref]$DateTimePicker))) { return }
+        $DateBox = Find-ObjectWhere -Object ([ref]$DateTimePicker) -FindWhere { $_.Name -eq $ContentDateTimeDisplayTextBoxName } -FindMax 1
         if ($DateBox) {
             Clear-SingleContentElement -Element $DateBox -UseEmptyString
         }
         return
     }
     Stop-FunctionMeasurement -FunctionName "Clear-WrapperQuickSetValue"
-} # function Clear-WrapperQuickSetValue
+} # END function Clear-WrapperQuickSetValue
 
 function Set-QuickSetActiveButtonsState {
     param(
@@ -5279,7 +5277,7 @@ function Set-QuickSetActiveButtonsState {
     Set-MenuButtonsEnabledState -Menu $QSMenu -Suffixes $ActiveOnlyButtonSuffixes -IsEnabled $IsEnabled
 
     Stop-FunctionMeasurement -FunctionName 'Set-QuickSetActiveButtonsState'
-} # function Set-QuickSetActiveButtonsState
+} # END function Set-QuickSetActiveButtonsState
 
 function Reset-WrapperQuickSet {
     param(
@@ -5328,18 +5326,18 @@ function Reset-WrapperQuickSet {
         Update-QuickSetSubMenu -QuickSetMenuItem $QSMenu -Wrapper $TargetWrapper
     }
     Stop-FunctionMeasurement -FunctionName "Reset-WrapperQuickSet"
-} # function Reset-WrapperQuickSet
+} # END function Reset-WrapperQuickSet
 
 function Get-WrapperQuickSetSnapshot {
     param([Parameter(Mandatory)]$Wrapper)
     Start-FunctionMeasurement -FunctionName "Get-WrapperQuickSetSnapshot"
     $Target = Resolve-QuickSetWrapper $Wrapper
     if (-not $Target) { return $null }
-    $CurrentVal = Get-WrapperQuickSetValue -Wrapper $Target
-    $Snapshot = ConvertTo-Json -InputObject $CurrentVal -Depth 20
+    $CurrentValue = Get-WrapperQuickSetValue -Wrapper $Target
+    $Snapshot = ConvertTo-Json -InputObject $CurrentValue -Depth 20
     Stop-FunctionMeasurement -FunctionName "Get-WrapperQuickSetSnapshot"
     return $Snapshot
-} # function Get-WrapperQuickSetSnapshot
+} # END function Get-WrapperQuickSetSnapshot
 
 function Test-QuickSetValueNotEmpty {
     param($Value)
@@ -5362,18 +5360,18 @@ function Test-QuickSetValueNotEmpty {
         return $false
     }
     return $true
-} # function Test-QuickSetValueNotEmpty
+} # END function Test-QuickSetValueNotEmpty
 
 function Test-WrapperHasQuickSetValue {
     param([Parameter(Mandatory)]$Wrapper)
     Start-FunctionMeasurement -FunctionName "Test-WrapperHasQuickSetValue"
     $Target = Resolve-QuickSetWrapper $Wrapper
     if (-not $Target) { return $false }
-    $Val = Get-WrapperQuickSetValue -Wrapper $Target -ValuesOnly
-    $HasValue = Test-QuickSetValueNotEmpty -Value $Val
+    $Value = Get-WrapperQuickSetValue -Wrapper $Target -ValuesOnly
+    $HasValue = Test-QuickSetValueNotEmpty -Value $Value
     Stop-FunctionMeasurement -FunctionName "Test-WrapperHasQuickSetValue"
     return $HasValue
-} # function Test-WrapperHasQuickSetValue
+} # END function Test-WrapperHasQuickSetValue
 
 function Test-IsActiveQuickSetWrapper {
     param($Element)
@@ -5408,7 +5406,7 @@ function Test-IsActiveQuickSetWrapper {
     $IsActive = (Test-Path -LiteralPath $FilePath)
     Stop-FunctionMeasurement -FunctionName "Test-IsActiveQuickSetWrapper"
     return $IsActive
-} # function Test-IsActiveQuickSetWrapper
+} # END function Test-IsActiveQuickSetWrapper
 
 function Test-IsWrapperQuickSetModified {
     param([Parameter(Mandatory)]$Wrapper)
@@ -5446,7 +5444,7 @@ function Test-IsWrapperQuickSetModified {
 
     Stop-FunctionMeasurement -FunctionName "Test-IsWrapperQuickSetModified"
     return $false
-} # function Test-IsWrapperQuickSetModified
+} # END function Test-IsWrapperQuickSetModified
 
 function Get-ActiveQuickSetWrappers {
     param([Parameter(Mandatory)]$Window)
@@ -5465,7 +5463,7 @@ function Get-ActiveQuickSetWrappers {
     }
     Stop-FunctionMeasurement -FunctionName "Get-ActiveQuickSetWrappers"
     return @($FoundWrappers)
-} # function Get-ActiveQuickSetWrappers
+} # END function Get-ActiveQuickSetWrappers
 
 function Get-ModifiedQuickSetWrappers {
     param([Parameter(Mandatory)]$Window)
@@ -5481,14 +5479,14 @@ function Get-ModifiedQuickSetWrappers {
     }
     Stop-FunctionMeasurement -FunctionName "Get-ModifiedQuickSetWrappers"
     return @($FoundWrappers)
-} # function Get-ModifiedQuickSetWrappers
+} # END function Get-ModifiedQuickSetWrappers
 
 function Invoke-ExistingBadgeClick {
-    param($s, $e)
+    param($Sender, $EventArgs)
     Start-FunctionMeasurement -FunctionName 'Invoke-ExistingBadgeClick'
-    if ($e) { $e.Handled = $true }
+    if ($EventArgs) { $EventArgs.Handled = $true }
     try {
-        $TargetWrapper = if ($s.Tag) { $s.Tag } else { Get-QuickSetWrapper $s }
+        $TargetWrapper = if ($Sender.Tag) { $Sender.Tag } else { Get-QuickSetWrapper $Sender }
         if (-not $TargetWrapper) { return }
         Reset-WrapperQuickSet -Wrapper $TargetWrapper -SaveCurrentValues
     }
@@ -5497,7 +5495,7 @@ function Invoke-ExistingBadgeClick {
     }
 
     Stop-FunctionMeasurement -FunctionName 'Invoke-ExistingBadgeClick'
-} # function Invoke-ExistingBadgeClick
+} # END function Invoke-ExistingBadgeClick
 
 function Update-QuickSetBadge {
     param(
@@ -5538,7 +5536,7 @@ function Update-QuickSetBadge {
         }
         $ExistingBadge.Tag = $Target
 
-        $ExistingBadge.Add_Click({ param($s, $e) Invoke-ExistingBadgeClick $s $e })
+        $ExistingBadge.Add_Click({ param($Sender, $EventArgs) Invoke-ExistingBadgeClick $Sender $EventArgs })
 
         $Menu.Items.Insert(0, $ExistingBadge) | Out-Null
     }
@@ -5554,14 +5552,14 @@ function Update-QuickSetBadge {
     }
 
     Stop-FunctionMeasurement -FunctionName 'Update-QuickSetBadge'
-} # function Update-QuickSetBadge
+} # END function Update-QuickSetBadge
 
 function Invoke-QuickSetSetItemClick {
-    param($s, $e, $TargetWrapper, $TargetFile, $TargetName, $CurrentQSMenu)
+    param($Sender, $EventArgs, $TargetWrapper, $TargetFile, $TargetName, $CurrentQuickSetMenu)
     Start-FunctionMeasurement -FunctionName 'Invoke-QuickSetSetItemClick'
     try {
-        $MenuToUpdate = if ($CurrentQSMenu) { $CurrentQSMenu } else { Get-QuickSetMenuFromSender $s }
-        $WrapperToUpdate = if ($TargetWrapper) { $TargetWrapper } else { Get-QuickSetWrapper $s }
+        $MenuToUpdate = if ($CurrentQuickSetMenu) { $CurrentQuickSetMenu } else { Get-QuickSetMenuFromSender $Sender }
+        $WrapperToUpdate = if ($TargetWrapper) { $TargetWrapper } else { Get-QuickSetWrapper $Sender }
         if (-not $WrapperToUpdate) { return }
 
         $RawJson = Get-Content -LiteralPath $TargetFile -Raw -Encoding UTF8
@@ -5570,8 +5568,8 @@ function Invoke-QuickSetSetItemClick {
 
         if (-not ($WrapperToUpdate.Tag -is [hashtable])) { $WrapperToUpdate.Tag = @{} }
         $WrapperToUpdate.Tag.ActiveQuickSet = $TargetName
-        $CurrentVal = Get-WrapperQuickSetValue -Wrapper $WrapperToUpdate
-        $WrapperToUpdate.Tag.QuickSetSnapshot = (ConvertTo-Json -InputObject $CurrentVal -Depth 20)
+        $CurrentValue = Get-WrapperQuickSetValue -Wrapper $WrapperToUpdate
+        $WrapperToUpdate.Tag.QuickSetSnapshot = (ConvertTo-Json -InputObject $CurrentValue -Depth 20)
         Update-QuickSetBadge -Wrapper $WrapperToUpdate -DisplayName $TargetName
 
         if ($MenuToUpdate) {
@@ -5584,7 +5582,7 @@ function Invoke-QuickSetSetItemClick {
     }
 
     Stop-FunctionMeasurement -FunctionName 'Invoke-QuickSetSetItemClick'
-} # function Invoke-QuickSetSetItemClick
+} # END function Invoke-QuickSetSetItemClick
 
 function Update-QuickSetSubMenu {
     param(
@@ -5640,14 +5638,14 @@ function Update-QuickSetSubMenu {
 
         $TargetFile = $File.FullName
         $TargetName = $DisplayName
-        $CurrentQSMenu = $QSMenu
-        $SetItem.Add_Click(({ param($s, $e) Invoke-QuickSetSetItemClick $s $e $TargetWrapper $TargetFile $TargetName $CurrentQSMenu }).GetNewClosure())
+        $CurrentQuickSetMenu = $QSMenu
+        $SetItem.Add_Click(({ param($Sender, $EventArgs) Invoke-QuickSetSetItemClick $Sender $EventArgs $TargetWrapper $TargetFile $TargetName $CurrentQuickSetMenu }).GetNewClosure())
 
         $SetMenu.Items.Add($SetItem) | Out-Null
     } # files foreach
 
     Stop-FunctionMeasurement -FunctionName 'Update-QuickSetSubMenu'
-} # function Update-QuickSetSubMenu
+} # END function Update-QuickSetSubMenu
 
 #endregion #4 QuickSet
 
@@ -5681,7 +5679,7 @@ function Restore-ElementSearchStyle {
     }
     $SearchOriginalStyles.Remove($Target.Uid)
     Stop-FunctionMeasurement -FunctionName "Restore-ElementSearchStyle"
-} # function Restore-ElementSearchStyle
+} # END function Restore-ElementSearchStyle
 
 function Resolve-SearchBar {
     param(
@@ -5705,7 +5703,7 @@ function Resolve-SearchBar {
     if ($Found -is [array]) { return $Found[0] }
     Stop-FunctionMeasurement -FunctionName "Resolve-SearchBar"
     return $Found
-} # function Resolve-SearchBar
+} # END function Resolve-SearchBar
 
 function Get-SearchBarInput {
     param([Parameter(Mandatory)]$SearchBar)
@@ -5728,14 +5726,14 @@ function Get-SearchBarInput {
 
     Stop-FunctionMeasurement -FunctionName "Get-SearchBarInput"
     return $InputBox
-} # function Get-SearchBarInput
+} # END function Get-SearchBarInput
 
 function Expand-ElementParents {
     param([Parameter(Mandatory)]$Element)
     Start-FunctionMeasurement -FunctionName "Expand-ElementParents"
-    $Curr = $Element
-    while ($Curr -and $Curr -ne $BaseWindow) {
-        $Parent = $Curr.Parent
+    $Current = $Element
+    while ($Current -and $Current -ne $BaseWindow) {
+        $Parent = $Current.Parent
         if (-not $Parent) { break }
 
         if ($Parent.Name -eq $ContentSlotElementName -and $Parent.Visibility -ne 'Visible') {
@@ -5748,10 +5746,10 @@ function Expand-ElementParents {
                 $Parent.Visibility = 'Visible'
             }
         }
-        $Curr = $Parent
+        $Current = $Parent
     }
     Stop-FunctionMeasurement -FunctionName "Expand-ElementParents"
-} # function Expand-ElementParents
+} # END function Expand-ElementParents
 
 function Set-BorderHighlight {
     param(
@@ -5785,7 +5783,7 @@ function Set-BorderHighlight {
     }
 
     Stop-FunctionMeasurement -FunctionName 'Set-BorderHighlight'
-} # function Set-BorderHighlight
+} # END function Set-BorderHighlight
 
 function Set-ElementHighlight {
     param(
@@ -5855,14 +5853,14 @@ function Set-ElementHighlight {
             $Paragraph = New-Object System.Windows.Documents.Paragraph
             $Paragraph.Margin = [System.Windows.Thickness]::new(0)
 
-            $CurrentIdx = 0
+            $CurrentIndex = 0
             if ($CompiledRegex) {
                 $RMatches = $CompiledRegex.Matches($OrigText)
                 foreach ($RMatch in $RMatches) {
                     if ($RMatch.Length -eq 0) { continue }
-                    if ($RMatch.Index -ge $CurrentIdx) {
-                        if ($RMatch.Index -gt $CurrentIdx) {
-                            $Before = $OrigText.Substring($CurrentIdx, $RMatch.Index - $CurrentIdx)
+                    if ($RMatch.Index -ge $CurrentIndex) {
+                        if ($RMatch.Index -gt $CurrentIndex) {
+                            $Before = $OrigText.Substring($CurrentIndex, $RMatch.Index - $CurrentIndex)
                             $Paragraph.Inlines.Add((New-Object System.Windows.Documents.Run($Before))) | Out-Null
                         }
                         $MatchedText = $RMatch.Value
@@ -5871,26 +5869,26 @@ function Set-ElementHighlight {
                         $MatchedRun.Foreground = $FgBrush
                         $MatchedRun.FontWeight = [System.Windows.FontWeights]::Bold
                         $Paragraph.Inlines.Add($MatchedRun) | Out-Null
-                        $CurrentIdx = $RMatch.Index + $RMatch.Length
+                        $CurrentIndex = $RMatch.Index + $RMatch.Length
                     }
                 }
-                if ($CurrentIdx -lt $OrigText.Length) {
-                    $Remaining = $OrigText.Substring($CurrentIdx)
+                if ($CurrentIndex -lt $OrigText.Length) {
+                    $Remaining = $OrigText.Substring($CurrentIndex)
                     $Paragraph.Inlines.Add((New-Object System.Windows.Documents.Run($Remaining))) | Out-Null
                 }
             }
             else {
                 $QueryLen = $Query.Length
-                while ($CurrentIdx -lt $OrigText.Length) {
-                    $MatchIdx = $OrigText.IndexOf($Query, $CurrentIdx, [System.StringComparison]::CurrentCultureIgnoreCase)
+                while ($CurrentIndex -lt $OrigText.Length) {
+                    $MatchIdx = $OrigText.IndexOf($Query, $CurrentIndex, [System.StringComparison]::CurrentCultureIgnoreCase)
                     if ($MatchIdx -eq -1) {
-                        $Remaining = $OrigText.Substring($CurrentIdx)
+                        $Remaining = $OrigText.Substring($CurrentIndex)
                         $Paragraph.Inlines.Add((New-Object System.Windows.Documents.Run($Remaining))) | Out-Null
                         break
                     }
 
-                    if ($MatchIdx -gt $CurrentIdx) {
-                        $Before = $OrigText.Substring($CurrentIdx, $MatchIdx - $CurrentIdx)
+                    if ($MatchIdx -gt $CurrentIndex) {
+                        $Before = $OrigText.Substring($CurrentIndex, $MatchIdx - $CurrentIndex)
                         $Paragraph.Inlines.Add((New-Object System.Windows.Documents.Run($Before))) | Out-Null
                     }
 
@@ -5901,7 +5899,7 @@ function Set-ElementHighlight {
                     $MatchedRun.FontWeight = [System.Windows.FontWeights]::Bold
                     $Paragraph.Inlines.Add($MatchedRun) | Out-Null
 
-                    $CurrentIdx = $MatchIdx + $QueryLen
+                    $CurrentIndex = $MatchIdx + $QueryLen
                 }
             }
 
@@ -5926,7 +5924,7 @@ function Set-ElementHighlight {
     }
 
     Stop-FunctionMeasurement -FunctionName 'Set-ElementHighlight'
-} # function Set-ElementHighlight
+} # END function Set-ElementHighlight
 
 function Reset-ElementHighlight {
     param([Parameter(Mandatory)][ref]$Element)
@@ -5942,7 +5940,7 @@ function Reset-ElementHighlight {
         Restore-ElementSearchStyle -Element $ParentFieldBorder
     }
     Stop-FunctionMeasurement -FunctionName "Reset-ElementHighlight"
-} # function Reset-ElementHighlight
+} # END function Reset-ElementHighlight
 
 function Test-ElementMatchesQuery {
     param(
@@ -5977,8 +5975,8 @@ function Test-ElementMatchesQuery {
         $_.Name -like "*$IndexBoxNameSuffix"
     }
     if ($CandidateElements) {
-        foreach ($Cand in $CandidateElements) {
-            [void]$AllItemsToTest.Add($Cand)
+        foreach ($Candidate in $CandidateElements) {
+            [void]$AllItemsToTest.Add($Candidate)
         }
     }
 
@@ -5995,16 +5993,16 @@ function Test-ElementMatchesQuery {
             }
         }
         elseif ($ItemName -eq $ContentElementName) {
-            $Val = Get-ContentValue $Item
-            if ($null -ne $Val) {
-                $StrVal = "$Val"
+            $Value = Get-ContentValue $Item
+            if ($null -ne $Value) {
+                $StrVal = "$Value"
                 if (& $TestString $StrVal) {
                     [void]$MatchedParts.Add($Item)
                 }
             }
             if ($Item -is [System.Windows.Controls.ComboBox] -and $Item.ItemsSource) {
-                foreach ($Opt in $Item.ItemsSource) {
-                    if ($Opt -and (& $TestString "$Opt")) {
+                foreach ($Option in $Item.ItemsSource) {
+                    if ($Option -and (& $TestString "$Option")) {
                         if (-not $MatchedParts.Contains($Item)) {
                             [void]$MatchedParts.Add($Item)
                         }
@@ -6044,7 +6042,7 @@ function Test-ElementMatchesQuery {
     }
     Stop-FunctionMeasurement -FunctionName "Test-ElementMatchesQuery"
     return $null
-} # function Test-ElementMatchesQuery
+} # END function Test-ElementMatchesQuery
 
 function Clear-SearchHighlights {
     param([Parameter(Mandatory)][ref]$SearchBar)
@@ -6053,8 +6051,8 @@ function Clear-SearchHighlights {
     # Clean up all highlighted elements in $SearchOriginalStyles
     if ($SearchOriginalStyles.Count -gt 0) {
         $Uids = @($SearchOriginalStyles.Keys)
-        foreach ($Uid in $Uids) {
-            $Entry = $SearchOriginalStyles[$Uid]
+        foreach ($UniqueIdentifier in $Uids) {
+            $Entry = $SearchOriginalStyles[$UniqueIdentifier]
             if ($Entry -and $Entry.Element) {
                 Restore-ElementSearchStyle -Element $Entry.Element
             }
@@ -6074,7 +6072,7 @@ function Clear-SearchHighlights {
     $CountBlock = Find-ObjectWhere -Object $SearchBar -FindWhere { $_.Name -like "*$SearchCountNameSuffix" } -FindMax 1
     if ($CountBlock) { $CountBlock.Text = '' }
     Stop-FunctionMeasurement -FunctionName "Clear-SearchHighlights"
-} # function Clear-SearchHighlights
+} # END function Clear-SearchHighlights
 
 function Close-SearchBar {
     param([Parameter(Mandatory)]$ChildElement)
@@ -6120,7 +6118,7 @@ function Close-SearchBar {
         Detach-UniversalSharedMenu -TargetWrapper $ContentHeaderBorder
     }
     Stop-FunctionMeasurement -FunctionName "Close-SearchBar"
-} # function Close-SearchBar
+} # END function Close-SearchBar
 
 function Invoke-SearchExecution {
     param([Parameter(Mandatory)]$SearchBox)
@@ -6210,7 +6208,7 @@ function Invoke-SearchExecution {
     }
 
     Stop-FunctionMeasurement -FunctionName 'Invoke-SearchExecution'
-} # function Invoke-SearchExecution
+} # END function Invoke-SearchExecution
 
 function Step-SearchMatch {
     param(
@@ -6230,19 +6228,19 @@ function Step-SearchMatch {
     $SearchBar.Tag.Matches = $ValidMatches
 
     $Matches = $SearchBar.Tag.Matches
-    $CurrentIdx = $SearchBar.Tag.CurrentIndex
+    $CurrentIndex = $SearchBar.Tag.CurrentIndex
     $Query = if ($SearchBar.Tag -and $SearchBar.Tag.Query) { $SearchBar.Tag.Query } else { '' }
     $CompiledRegex = if ($SearchBar.Tag -and $SearchBar.Tag.ContainsKey('CompiledRegex')) { $SearchBar.Tag.CompiledRegex } else { $null }
 
-    if ($CurrentIdx -ge 0 -and $CurrentIdx -lt $Matches.Count) {
-        Set-ElementHighlight -Element ([ref]$Matches[$CurrentIdx]) -HighlightType 'Match' -Query $Query -CompiledRegex $CompiledRegex
+    if ($CurrentIndex -ge 0 -and $CurrentIndex -lt $Matches.Count) {
+        Set-ElementHighlight -Element ([ref]$Matches[$CurrentIndex]) -HighlightType 'Match' -Query $Query -CompiledRegex $CompiledRegex
     }
 
     if ($Direction -eq 'Next') {
-        $NewIdx = ($CurrentIdx + 1) % $Matches.Count
+        $NewIdx = ($CurrentIndex + 1) % $Matches.Count
     }
     else {
-        $NewIdx = ($CurrentIdx - 1 + $Matches.Count) % $Matches.Count
+        $NewIdx = ($CurrentIndex - 1 + $Matches.Count) % $Matches.Count
     }
 
     $SearchBar.Tag.CurrentIndex = $NewIdx
@@ -6260,7 +6258,7 @@ function Step-SearchMatch {
         $CountBlock.Foreground = '#C1B8D1'
     }
     Stop-FunctionMeasurement -FunctionName "Step-SearchMatch"
-} # function Step-SearchMatch
+} # END function Step-SearchMatch
 
 function Get-WrapperSearchState {
     param(
@@ -6306,7 +6304,7 @@ function Get-WrapperSearchState {
 
     Stop-FunctionMeasurement -FunctionName "Get-WrapperSearchState"
     return $SearchData
-} # function Get-WrapperSearchState
+} # END function Get-WrapperSearchState
 
 function Set-WrapperSearchState {
     param(
@@ -6458,7 +6456,7 @@ function Set-WrapperSearchState {
     }
 
     Stop-FunctionMeasurement -FunctionName 'Set-WrapperSearchState'
-} # function Set-WrapperSearchState
+} # END function Set-WrapperSearchState
 
 #endregion #4 Search
 
@@ -6486,13 +6484,13 @@ function Get-MatchedSlotItems {
     foreach ($ChildItem in @($ContentSlot.Children)) {
         $HasMatch = $false
         foreach ($MatchEl in $MatchedElements) {
-            $Curr = $MatchEl
-            while ($Curr -and $Curr -ne $ContentSlot) {
-                if ($Curr -eq $ChildItem) {
+            $Current = $MatchEl
+            while ($Current -and $Current -ne $ContentSlot) {
+                if ($Current -eq $ChildItem) {
                     $HasMatch = $true
                     break
                 }
-                $Curr = $Curr.Parent
+                $Current = $Current.Parent
             }
             if ($HasMatch) { break }
         }
@@ -6513,7 +6511,7 @@ function Get-MatchedSlotItems {
     }
     Stop-FunctionMeasurement -FunctionName "Get-MatchedSlotItems"
     return $ReturnValue
-} # function Get-MatchedSlotItems
+} # END function Get-MatchedSlotItems
 
 function Set-SearchFilterVisibility {
     param(
@@ -6531,7 +6529,7 @@ function Set-SearchFilterVisibility {
         $CountBlock.Foreground = $SearchFilteredCountTextColor
     }
     Stop-FunctionMeasurement -FunctionName "Set-SearchFilterVisibility"
-} # function Set-SearchFilterVisibility
+} # END function Set-SearchFilterVisibility
 
 function Invoke-SearchFilterAction {
     param(
@@ -6556,9 +6554,9 @@ function Invoke-SearchFilterAction {
             foreach ($Item in $SlotInfo.ContentSlot.Children) { $Item.Visibility = 'Visible' }
             if ($CountBlock -and $SearchBar.Tag -and $SearchBar.Tag.Matches) {
                 $MatchCount = $SearchBar.Tag.Matches.Count
-                $CurrIdx = $SearchBar.Tag.CurrentIndex
+                $CurrentIndex = $SearchBar.Tag.CurrentIndex
                 if ($MatchCount -gt 0) {
-                    $CountBlock.Text = "$($CurrIdx + 1) / $MatchCount"
+                    $CountBlock.Text = "$($CurrentIndex + 1) / $MatchCount"
                     $CountBlock.Foreground = '#C1B8D1'
                 }
                 else {
@@ -6569,7 +6567,7 @@ function Invoke-SearchFilterAction {
     }
 
     Stop-FunctionMeasurement -FunctionName 'Invoke-SearchFilterAction'
-} # function Invoke-SearchFilterAction
+} # END function Invoke-SearchFilterAction
 
 #endregion #4 Filter
 
@@ -6600,7 +6598,7 @@ function Get-MatchedWrappers {
     }
     Stop-FunctionMeasurement -FunctionName "Get-MatchedWrappers"
     return $ReturnValue
-} # function Get-MatchedWrappers
+} # END function Get-MatchedWrappers
 
 function Invoke-SearchMatchesSort {
     param(
@@ -6623,20 +6621,20 @@ function Invoke-SearchMatchesSort {
         if (-not $MatchEl) { continue }
 
         $ArrayItemWrapper = $null
-        $Curr = $MatchEl
-        while ($Curr -and $Curr -ne $BaseWindow) {
-            $Parent = $Curr.Parent
+        $Current = $MatchEl
+        while ($Current -and $Current -ne $BaseWindow) {
+            $Parent = $Current.Parent
             if ($PrimarySlot) {
                 if ($Parent -eq $PrimarySlot) {
-                    $ArrayItemWrapper = $Curr
+                    $ArrayItemWrapper = $Current
                     break
                 }
             }
-            elseif ($Parent -and $Parent.Name -eq $ContentSlotElementName -and (Get-IsArrayItem -Wrapper $Curr)) {
-                $ArrayItemWrapper = $Curr
+            elseif ($Parent -and $Parent.Name -eq $ContentSlotElementName -and (Get-IsArrayItem -Wrapper $Current)) {
+                $ArrayItemWrapper = $Current
                 break
             }
-            $Curr = $Parent
+            $Current = $Parent
         }
 
         if (-not $ArrayItemWrapper -or -not $ArrayItemWrapper.Parent) { continue }
@@ -6735,7 +6733,7 @@ function Invoke-SearchMatchesSort {
     }
 
     Stop-FunctionMeasurement -FunctionName 'Invoke-SearchMatchesSort'
-} # function Invoke-SearchMatchesSort
+} # END function Invoke-SearchMatchesSort
 
 function Invoke-SearchBatchAction {
     param(
@@ -6793,7 +6791,7 @@ function Invoke-SearchBatchAction {
                 }
             }
             foreach ($Slot in $AffectedSlots) {
-                Sync-ArraySlotState -ContentSlot $Slot
+                Synchronize-ArraySlotState -ContentSlot $Slot
             }
             if ($SearchBar.Visibility -ne 'Visible') {
                 return
@@ -6806,7 +6804,7 @@ function Invoke-SearchBatchAction {
     }
 
     Stop-FunctionMeasurement -FunctionName 'Invoke-SearchBatchAction'
-} # function Invoke-SearchBatchAction
+} # END function Invoke-SearchBatchAction
 
 #endregion #4 Batch
 
@@ -6825,24 +6823,24 @@ function Invoke-DateTimeNowButtonClick {
     $SecondCombo.SelectedItem = $now.ToString('ss')
 
     Stop-FunctionMeasurement -FunctionName 'Invoke-DateTimeNowButtonClick'
-} # function Invoke-DateTimeNowButtonClick
+} # END function Invoke-DateTimeNowButtonClick
 
 function Invoke-DateTimeOkButtonClick {
     param($Calendar, $HourCombo, $MinuteCombo, $SecondCombo, $PickButton, $Dialog)
     Start-FunctionMeasurement -FunctionName 'Invoke-DateTimeOkButtonClick'
-    $selDate = if ($Calendar.SelectedDate) { $Calendar.SelectedDate } else { (Get-Date).Date }
-    $h = [int]($HourCombo.SelectedItem -as [int])
-    $m = [int]($MinuteCombo.SelectedItem -as [int])
-    $s = [int]($SecondCombo.SelectedItem -as [int])
+    $SelectedDate = if ($Calendar.SelectedDate) { $Calendar.SelectedDate } else { (Get-Date).Date }
+    $Hour = [int]($HourCombo.SelectedItem -as [int])
+    $Minute = [int]($MinuteCombo.SelectedItem -as [int])
+    $Second = [int]($SecondCombo.SelectedItem -as [int])
 
-    $finalDateTime = [DateTime]::new($selDate.Year, $selDate.Month, $selDate.Day, $h, $m, $s)
+    $finalDateTime = [DateTime]::new($SelectedDate.Year, $SelectedDate.Month, $SelectedDate.Day, $Hour, $Minute, $Second)
     $CustomDateTimePicker = Find-ObjectWhere -Object ([ref]$PickButton) -FindWhere { $_.Name -eq $CustomDateTimePickerName }
     $ContentDateTimeDisplayTextBox = Find-ObjectWhere -Object ([ref]$CustomDateTimePicker) -FindWhere { $_.Name -eq $ContentDateTimeDisplayTextBoxName }
     $ContentDateTimeDisplayTextBox.Text = $finalDateTime.ToString('yyyy-MM-dd HH:mm:ss')
     $Dialog.Close()
 
     Stop-FunctionMeasurement -FunctionName 'Invoke-DateTimeOkButtonClick'
-} # function Invoke-DateTimeOkButtonClick
+} # END function Invoke-DateTimeOkButtonClick
 
 function Invoke-DateTimeCancelButtonClick {
     param($Dialog)
@@ -6850,7 +6848,7 @@ function Invoke-DateTimeCancelButtonClick {
     $Dialog.Close()
 
     Stop-FunctionMeasurement -FunctionName 'Invoke-DateTimeCancelButtonClick'
-} # function Invoke-DateTimeCancelButtonClick
+} # END function Invoke-DateTimeCancelButtonClick
 
 function New-DateTimeUnitComboBox {
     param(
@@ -6864,10 +6862,10 @@ function New-DateTimeUnitComboBox {
     $Combo.SelectedItem = $SelectedValue
     Stop-FunctionMeasurement -FunctionName "New-DateTimeUnitComboBox"
     return $Combo
-} # function New-DateTimeUnitComboBox
+} # END function New-DateTimeUnitComboBox
 
 function Invoke-SearchItemButtonClick {
-    param($s, $e, $TargetButton, $ActionType, $ActionName)
+    param($Sender, $EventArgs, $TargetButton, $ActionType, $ActionName)
     Start-FunctionMeasurement -FunctionName 'Invoke-SearchItemButtonClick'
     if ($TargetButton.Tag) {
         $TargetButton.Tag.IsOpen = $false
@@ -6880,17 +6878,17 @@ function Invoke-SearchItemButtonClick {
     }
 
     Stop-FunctionMeasurement -FunctionName 'Invoke-SearchItemButtonClick'
-} # function Invoke-SearchItemButtonClick
+} # END function Invoke-SearchItemButtonClick
 
 function Invoke-SearchActionsButtonClick {
-    param($s, $e)
+    param($Sender, $EventArgs)
     Start-FunctionMeasurement -FunctionName 'Invoke-SearchActionsButtonClick'
-    if ($s.Tag) {
-        $s.Tag.IsOpen = -not $s.Tag.IsOpen
+    if ($Sender.Tag) {
+        $Sender.Tag.IsOpen = -not $Sender.Tag.IsOpen
     }
 
     Stop-FunctionMeasurement -FunctionName 'Invoke-SearchActionsButtonClick'
-} # function Invoke-SearchActionsButtonClick
+} # END function Invoke-SearchActionsButtonClick
 
 function New-ContentEnum {
     param([type]$EnumType)
@@ -6900,14 +6898,14 @@ function New-ContentEnum {
     }
     Stop-FunctionMeasurement -FunctionName 'New-ContentEnum'
     return $ReturnValue
-} # function New-ContentEnum
+} # END function New-ContentEnum
 
 function New-ContentPassword {
     Start-FunctionMeasurement -FunctionName 'New-ContentPassword'
     $ReturnValue = New-ContentElement -ControlType 'PasswordBox'
     Stop-FunctionMeasurement -FunctionName 'New-ContentPassword'
     return $ReturnValue
-} # function New-ContentPassword
+} # END function New-ContentPassword
 
 function New-ContentString {
     Start-FunctionMeasurement -FunctionName 'New-ContentString'
@@ -6916,7 +6914,7 @@ function New-ContentString {
     }
     Stop-FunctionMeasurement -FunctionName 'New-ContentString'
     return $ReturnValue
-} # function New-ContentString
+} # END function New-ContentString
 
 function Add-TypeParseValidationHandler {
     param(
@@ -6930,23 +6928,23 @@ function Add-TypeParseValidationHandler {
     $BoundAllowNegativeSign = [bool]$AllowNegativeSign
 
     $TargetControl.Add_TextChanged(({
-                param($s, $e)
-                $val = $s.Text
-                if ([string]::IsNullOrWhiteSpace($val) -or ($BoundAllowNegativeSign -and $val -eq '-')) {
+                param($Sender, $EventArgs)
+                $Value = $Sender.Text
+                if ([string]::IsNullOrWhiteSpace($Value) -or ($BoundAllowNegativeSign -and $Value -eq '-')) {
                     return
                 }
 
                 try {
-                    $null = $BoundTargetType::Parse($val)
-                    $s.ToolTip = $null
+                    $null = $BoundTargetType::Parse($Value)
+                    $Sender.ToolTip = $null
                 }
                 catch {
-                    $s.ToolTip = "Invalid value for $($BoundTargetType.FullName)"
+                    $Sender.ToolTip = "Invalid value for $($BoundTargetType.FullName)"
                 }
             }).GetNewClosure())
 
     Stop-FunctionMeasurement -FunctionName "Add-TypeParseValidationHandler"
-} # function Add-TypeParseValidationHandler
+} # END function Add-TypeParseValidationHandler
 
 function Add-NumericInputFilterHandler {
     param(
@@ -6959,24 +6957,24 @@ function Add-NumericInputFilterHandler {
     $IsFloatingPoint = @('System.Single', 'System.Double', 'System.Decimal') -contains $TargetType.FullName
 
     $TargetControl.Add_PreviewTextInput(({
-                param($s, $e)
-                $currentText = $s.Text
-                $caretIndex = $s.CaretIndex
-                $selectionLength = $s.SelectionLength
+                param($Sender, $EventArgs)
+                $currentText = $Sender.Text
+                $caretIndex = $Sender.CaretIndex
+                $selectionLength = $Sender.SelectionLength
 
-                $predictedText = $currentText.Remove($caretIndex, $selectionLength).Insert($caretIndex, $e.Text)
+                $predictedText = $currentText.Remove($caretIndex, $selectionLength).Insert($caretIndex, $EventArgs.Text)
 
                 # ^ means "start of string"
-                $regex = '^'
-                if ($IsSigned) { $regex += '-?' }
-                $regex += '\d*'
-                if ($IsFloatingPoint) { $regex += '\.?\d*' }
-                $regex += '$'
-                $e.Handled = -not ($predictedText -match $regex)
+                $RegularExpression = '^'
+                if ($IsSigned) { $RegularExpression += '-?' }
+                $RegularExpression += '\d*'
+                if ($IsFloatingPoint) { $RegularExpression += '\.?\d*' }
+                $RegularExpression += '$'
+                $EventArgs.Handled = -not ($predictedText -match $RegularExpression)
             }).GetNewClosure())
 
     Stop-FunctionMeasurement -FunctionName "Add-NumericInputFilterHandler"
-} # function Add-NumericInputFilterHandler
+} # END function Add-NumericInputFilterHandler
 
 function New-ContentNumber {
     param( [type]$TargetType )
@@ -6989,7 +6987,7 @@ function New-ContentNumber {
     $ReturnValue = $TextBox
     Stop-FunctionMeasurement -FunctionName 'New-ContentNumber'
     return $ReturnValue
-} # function New-ContentNumber
+} # END function New-ContentNumber
 
 function New-ContentBoolean {
     Start-FunctionMeasurement -FunctionName 'New-ContentBoolean'
@@ -6998,7 +6996,7 @@ function New-ContentBoolean {
     }
     Stop-FunctionMeasurement -FunctionName 'New-ContentBoolean'
     return $ReturnValue
-} # function New-ContentBoolean
+} # END function New-ContentBoolean
 
 function New-ContentDateTime {
     param(
@@ -7143,7 +7141,7 @@ function New-ContentDateTime {
     $ReturnValue = $Grid
     Stop-FunctionMeasurement -FunctionName 'New-ContentDateTime'
     return $ReturnValue
-} # function New-ContentDateTime
+} # END function New-ContentDateTime
 
 function New-ContentChar {
     Start-FunctionMeasurement -FunctionName 'New-ContentChar'
@@ -7155,7 +7153,7 @@ function New-ContentChar {
     $ReturnValue = $CharBox
     Stop-FunctionMeasurement -FunctionName 'New-ContentChar'
     return $ReturnValue
-} # function New-ContentChar
+} # END function New-ContentChar
 
 function New-DragHandle {
     param($WrapperName)
@@ -7170,15 +7168,15 @@ function New-DragHandle {
         ToolTip           = $DragHandleToolTip
     }
     $DragHandle.Add_PreviewMouseLeftButtonDown({
-            param($s, $e)
-            $DraggingItem = Find-ObjectWhere -Object ([ref]$s) -FindWhere { $_.Name -eq "$($s.Name.Replace("_$DragHandleNameSuffix", ''))" } -DigProperties 'Parent' -FindMax 1
+            param($Sender, $EventArgs)
+            $DraggingItem = Find-ObjectWhere -Object ([ref]$Sender) -FindWhere { $_.Name -eq "$($Sender.Name.Replace("_$DragHandleNameSuffix", ''))" } -DigProperties 'Parent' -FindMax 1
             [System.Windows.DragDrop]::DoDragDrop($DraggingItem, $DraggingItem.uid, [System.Windows.DragDropEffects]::Move) | Out-Null
         }
     )
     $DragHandle
 
     Stop-FunctionMeasurement -FunctionName 'New-DragHandle'
-} # function New-DragHandle
+} # END function New-DragHandle
 
 function Add-DragDropLogic {
     param([ref]$DragDropTarget)
@@ -7194,26 +7192,26 @@ function Add-DragDropLogic {
     }
 
     $Target.Add_DragEnter({
-            param($s, $e)
-            $e.Effects = [System.Windows.DragDropEffects]::Move
-            $e.Handled = $true
+            param($Sender, $EventArgs)
+            $EventArgs.Effects = [System.Windows.DragDropEffects]::Move
+            $EventArgs.Handled = $true
 
-            if (-not (Test-DragDropValidTarget -TargetElement $s -DragEventArgs $e -DraggingItem $DraggingItem)) { return }
+            if (-not (Test-DragDropValidTarget -TargetElement $Sender -DragEventArgs $EventArgs -DraggingItem $DraggingItem)) { return }
 
-            $Array = $s.Parent
+            $Array = $Sender.Parent
             $DraggingItemIndex = $Array.Children.IndexOf($DraggingItem)
-            $SourceIndex = $Array.Children.IndexOf($s)
+            $SourceIndex = $Array.Children.IndexOf($Sender)
 
-            if (-not ($s.Tag -is [hashtable])) { $s.Tag = @{} }
-            if (-not $s.Tag.ContainsKey('PreDragBorderBrush') -or $null -eq $s.Tag.PreDragBorderBrush) {
-                $s.Tag.PreDragBorderBrush = $s.BorderBrush
-                $s.Tag.PreDragBorderThickness = $s.BorderThickness
+            if (-not ($Sender.Tag -is [hashtable])) { $Sender.Tag = @{} }
+            if (-not $Sender.Tag.ContainsKey('PreDragBorderBrush') -or $null -eq $Sender.Tag.PreDragBorderBrush) {
+                $Sender.Tag.PreDragBorderBrush = $Sender.BorderBrush
+                $Sender.Tag.PreDragBorderThickness = $Sender.BorderThickness
             }
 
-            $s.BorderBrush = $DragDropIndicatorBrush
+            $Sender.BorderBrush = $DragDropIndicatorBrush
 
-            $OriginalThickness = if ($s.Tag -is [hashtable] -and $s.Tag.ContainsKey('OriginalBorderThickness') -and $s.Tag.OriginalBorderThickness) {
-                $s.Tag.OriginalBorderThickness
+            $OriginalThickness = if ($Sender.Tag -is [hashtable] -and $Sender.Tag.ContainsKey('OriginalBorderThickness') -and $Sender.Tag.OriginalBorderThickness) {
+                $Sender.Tag.OriginalBorderThickness
             }
             else {
                 1
@@ -7226,43 +7224,43 @@ function Add-DragDropLogic {
             }
 
             if ($SourceIndex -gt $DraggingItemIndex) {
-                $s.BorderThickness = [System.Windows.Thickness]::new(0, 0, 0, $ThicknessVal)
+                $Sender.BorderThickness = [System.Windows.Thickness]::new(0, 0, 0, $ThicknessVal)
             }
             else {
-                $s.BorderThickness = [System.Windows.Thickness]::new(0, $ThicknessVal, 0, 0)
+                $Sender.BorderThickness = [System.Windows.Thickness]::new(0, $ThicknessVal, 0, 0)
             }
         })
     $Target.Add_DragLeave({
-            param($s, $e)
-            $e.Effects = [System.Windows.DragDropEffects]::Move
-            $e.Handled = $true
+            param($Sender, $EventArgs)
+            $EventArgs.Effects = [System.Windows.DragDropEffects]::Move
+            $EventArgs.Handled = $true
 
-            if (-not (Test-DragDropValidTarget -TargetElement $s -DragEventArgs $e -DraggingItem $DraggingItem)) { return }
+            if (-not (Test-DragDropValidTarget -TargetElement $Sender -DragEventArgs $EventArgs -DraggingItem $DraggingItem)) { return }
 
-            Reset-DragDropTargetVisuals -Target $s
+            Reset-DragDropTargetVisuals -Target $Sender
         })
     $Target.Add_DragOver({
-            param($s, $e)
-            $e.Effects = [System.Windows.DragDropEffects]::Move
-            $e.Handled = $true
+            param($Sender, $EventArgs)
+            $EventArgs.Effects = [System.Windows.DragDropEffects]::Move
+            $EventArgs.Handled = $true
         })
     $Target.Add_Drop({
-            param($s, $e)
-            $e.Effects = [System.Windows.DragDropEffects]::Move
-            $e.Handled = $true
+            param($Sender, $EventArgs)
+            $EventArgs.Effects = [System.Windows.DragDropEffects]::Move
+            $EventArgs.Handled = $true
 
-            if (-not (Test-DragDropValidTarget -TargetElement $s -DragEventArgs $e -DraggingItem $DraggingItem)) { return }
+            if (-not (Test-DragDropValidTarget -TargetElement $Sender -DragEventArgs $EventArgs -DraggingItem $DraggingItem)) { return }
 
-            Reset-DragDropTargetVisuals -Target $s
+            Reset-DragDropTargetVisuals -Target $Sender
 
-            $Array = $s.Parent
-            $TargetIndex = $Array.Children.IndexOf($s)
+            $Array = $Sender.Parent
+            $TargetIndex = $Array.Children.IndexOf($Sender)
             $IsShiftPressed = [bool]([System.Windows.Forms.Control]::ModifierKeys -match 'Shift')
 
-            Move-ArraySlotItem -ArrayContainer $Array -SourceItem $DraggingItem -TargetIndex $TargetIndex -SwapMode:$IsShiftPressed -DestinationItem $s
+            Move-ArraySlotItem -ArrayContainer $Array -SourceItem $DraggingItem -TargetIndex $TargetIndex -SwapMode:$IsShiftPressed -DestinationItem $Sender
         })
     Stop-FunctionMeasurement -FunctionName "Add-DragDropLogic"
-} # function Add-DragDropLogic
+} # END function Add-DragDropLogic
 
 function New-IndexBox {
     param(
@@ -7282,17 +7280,17 @@ function New-IndexBox {
         AllowDrop         = $false
     }
     $IndexBlock.Add_KeyDown({
-            param($s, $e)
-            if ($e.Key -eq 'Enter' -or $e.Key -eq 'Return') {
-                $ExpectedName = $s.Name.Replace("_$IndexBoxNameSuffix", '')
+            param($Sender, $EventArgs)
+            if ($EventArgs.Key -eq 'Enter' -or $EventArgs.Key -eq 'Return') {
+                $ExpectedName = $Sender.Name.Replace("_$IndexBoxNameSuffix", '')
                 $IndexBlockParent = $null
-                $Curr = $s.Parent
-                while ($null -ne $Curr) {
-                    if ($Curr.Name -eq $ExpectedName) { $IndexBlockParent = $Curr; break }
-                    $Curr = $Curr.Parent
+                $Current = $Sender.Parent
+                while ($null -ne $Current) {
+                    if ($Current.Name -eq $ExpectedName) { $IndexBlockParent = $Current; break }
+                    $Current = $Current.Parent
                 }
                 if (-not $IndexBlockParent) {
-                    $IndexBlockParent = Find-ObjectWhere -Object ([ref]$s) -FindWhere { $_.Name -eq $ExpectedName } -DigProperties 'Parent' -FindMax 1
+                    $IndexBlockParent = Find-ObjectWhere -Object ([ref]$Sender) -FindWhere { $_.Name -eq $ExpectedName } -DigProperties 'Parent' -FindMax 1
                 }
                 $Content = if ($IndexBlockParent -and $IndexBlockParent.Tag -is [hashtable] -and $IndexBlockParent.Tag.ContainsKey('Content') -and $IndexBlockParent.Tag.Content) {
                     $IndexBlockParent.Tag.Content
@@ -7305,22 +7303,22 @@ function New-IndexBox {
         }
     )
     $IndexBlock.Add_LostFocus({
-            param($s, $e)
+            param($Sender, $EventArgs)
 
             # This section moves the item to the new index if the user has changed it.
-            $ExpectedName = $s.Name.Replace("_$IndexBoxNameSuffix", '')
+            $ExpectedName = $Sender.Name.Replace("_$IndexBoxNameSuffix", '')
             $ArrayItem = $null
-            $Curr = $s.Parent
-            while ($null -ne $Curr) {
-                if ($Curr.Name -eq $ExpectedName) { $ArrayItem = $Curr; break }
-                $Curr = $Curr.Parent
+            $Current = $Sender.Parent
+            while ($null -ne $Current) {
+                if ($Current.Name -eq $ExpectedName) { $ArrayItem = $Current; break }
+                $Current = $Current.Parent
             }
             if (-not $ArrayItem) {
-                $ArrayItem = Find-ObjectWhere -Object ([ref]$s) -FindWhere { $_.Name -eq $ExpectedName } -DigProperties 'Parent' -FindMax 1
+                $ArrayItem = Find-ObjectWhere -Object ([ref]$Sender) -FindWhere { $_.Name -eq $ExpectedName } -DigProperties 'Parent' -FindMax 1
             }
             $Array = $ArrayItem.Parent
             $CurrentIndex = $Array.Children.IndexOf($ArrayItem)
-            $NewIndexText = $s.Text
+            $NewIndexText = $Sender.Text
             if ($ArrayItem -and $Array) {
                 if ([int]::TryParse($NewIndexText, [ref]$null)) {
                     $NewIndex = [int]$NewIndexText
@@ -7328,7 +7326,7 @@ function New-IndexBox {
                     $TargetIndex = $NewIndex - 1
                     if ($TargetIndex -lt 0) { $TargetIndex = 0 }
                     if ($TargetIndex -ge $Array.Children.Count) { $TargetIndex = $Array.Children.Count - 1 }
-                    $s.Text = "$($TargetIndex + 1)"
+                    $Sender.Text = "$($TargetIndex + 1)"
 
                     if ($TargetIndex -ne $CurrentIndex -and $TargetIndex -ge 0) {
                         Move-ArraySlotItem -ArrayContainer $Array -SourceItem $ArrayItem -TargetIndex $TargetIndex
@@ -7343,7 +7341,7 @@ function New-IndexBox {
     $IndexBlock
 
     Stop-FunctionMeasurement -FunctionName 'New-IndexBox'
-} # function New-IndexBox
+} # END function New-IndexBox
 
 function New-SearchBar {
     param(
@@ -7447,12 +7445,12 @@ function New-SearchBar {
 
     :MenuItems foreach ($Item in $MenuItems) {
         if ($Item.ContainsKey('Separator') -and $Item.Separator) {
-            $Sep = New-BaseBorder @{
+            $Separator = New-BaseBorder @{
                 Height     = 1
                 Background = $MainWindowBackgroundColor
                 Margin     = '2,3,2,3'
             }
-            $PopupStack.Children.Add($Sep) | Out-Null
+            $PopupStack.Children.Add($Separator) | Out-Null
             continue
         }
 
@@ -7478,12 +7476,12 @@ function New-SearchBar {
         $ActionName = $Item.Action
         $ActionType = $Item.Type
         $TargetButton = $ActionsButton
-        $ItemButton.Add_Click(({ param($s, $e) Invoke-SearchItemButtonClick $s $e $TargetButton $ActionType $ActionName }).GetNewClosure())
+        $ItemButton.Add_Click(({ param($Sender, $EventArgs) Invoke-SearchItemButtonClick $Sender $EventArgs $TargetButton $ActionType $ActionName }).GetNewClosure())
 
         $PopupStack.Children.Add($ItemButton) | Out-Null
     } # MenuItems foreach
 
-    $ActionsButton.Add_Click({ param($s, $e) Invoke-SearchActionsButtonClick $s $e })
+    $ActionsButton.Add_Click({ param($Sender, $EventArgs) Invoke-SearchActionsButtonClick $Sender $EventArgs })
 
     # Next button (Dock Right)
     $NextButton = New-BaseButton @{
@@ -7596,57 +7594,57 @@ function New-SearchBar {
     }
 
     $SearchInput.Add_TextChanged({
-            param($s, $e)
-            Invoke-SearchExecution -SearchBox $s
+            param($Sender, $EventArgs)
+            Invoke-SearchExecution -SearchBox $Sender
         })
 
     $SearchInput.Add_KeyDown({
-            param($s, $e)
-            if ($e.Key -eq 'Escape') {
-                Close-SearchBar -ChildElement $s
-                $e.Handled = $true
+            param($Sender, $EventArgs)
+            if ($EventArgs.Key -eq 'Escape') {
+                Close-SearchBar -ChildElement $Sender
+                $EventArgs.Handled = $true
             }
-            elseif ($e.Key -eq 'Enter' -or $e.Key -eq 'Return') {
-                $SearchBar = Resolve-SearchBar $s
+            elseif ($EventArgs.Key -eq 'Enter' -or $EventArgs.Key -eq 'Return') {
+                $SearchBar = Resolve-SearchBar $Sender
                 if (-not $SearchBar) { $SearchBar = $SearchBarBorder }
                 $IsShift = ([System.Windows.Forms.Control]::ModifierKeys -match 'Shift') -or ([System.Windows.Input.Keyboard]::Modifiers -match 'Shift')
                 $HasMatches = $SearchBar -and $SearchBar.Tag -and $SearchBar.Tag.Matches -and ($SearchBar.Tag.Matches.Count -gt 0)
-                $HasSearchedCurrent = $HasMatches -and ($SearchBar.Tag.Query -eq $s.Text) -and ($SearchBar.Tag.CurrentIndex -ge 0)
+                $HasSearchedCurrent = $HasMatches -and ($SearchBar.Tag.Query -eq $Sender.Text) -and ($SearchBar.Tag.CurrentIndex -ge 0)
 
                 if (-not $HasSearchedCurrent) {
-                    Invoke-SearchExecution -SearchBox $s
+                    Invoke-SearchExecution -SearchBox $Sender
                     if ($IsShift) {
-                        Step-SearchMatch -ChildElement $s -Direction 'Prev'
+                        Step-SearchMatch -ChildElement $Sender -Direction 'Prev'
                     }
                 }
                 else {
                     if ($IsShift) {
-                        Step-SearchMatch -ChildElement $s -Direction 'Prev'
+                        Step-SearchMatch -ChildElement $Sender -Direction 'Prev'
                     }
                     else {
-                        Step-SearchMatch -ChildElement $s -Direction 'Next'
+                        Step-SearchMatch -ChildElement $Sender -Direction 'Next'
                     }
                 }
-                $e.Handled = $true
+                $EventArgs.Handled = $true
             }
-            elseif ($e.Key -eq 'R' -and ([System.Windows.Forms.Control]::ModifierKeys -match 'Alt' -or [System.Windows.Input.Keyboard]::Modifiers -match 'Alt')) {
-                $RButton = Find-ObjectWhere -Object ([ref]$s) -FindWhere { $_.Name -like "*$SearchRegexButtonNameSuffix" } -DigProperties 'Parent' -FindMax 1
+            elseif ($EventArgs.Key -eq 'R' -and ([System.Windows.Forms.Control]::ModifierKeys -match 'Alt' -or [System.Windows.Input.Keyboard]::Modifiers -match 'Alt')) {
+                $RButton = Find-ObjectWhere -Object ([ref]$Sender) -FindWhere { $_.Name -like "*$SearchRegexButtonNameSuffix" } -DigProperties 'Parent' -FindMax 1
                 if ($RButton) {
                     $RButton.RaiseEvent((New-Object System.Windows.RoutedEventArgs([System.Windows.Controls.Button]::ClickEvent)))
-                    $e.Handled = $true
+                    $EventArgs.Handled = $true
                 }
             }
         })
 
-    $RegexButton.Add_Click({ param($s, $e) Invoke-SearchRegexButtonClick $s $e })
-    $NextButton.Add_Click({ param($s, $e) Invoke-SearchStepButtonClick $s $e -Direction 'Next' })
-    $PrevButton.Add_Click({ param($s, $e) Invoke-SearchStepButtonClick $s $e -Direction 'Prev' })
-    $CloseButton.Add_Click({ param($s, $e) Invoke-SearchCloseButtonClick $s $e })
+    $RegexButton.Add_Click({ param($Sender, $EventArgs) Invoke-SearchRegexButtonClick $Sender $EventArgs })
+    $NextButton.Add_Click({ param($Sender, $EventArgs) Invoke-SearchStepButtonClick $Sender $EventArgs -Direction 'Next' })
+    $PrevButton.Add_Click({ param($Sender, $EventArgs) Invoke-SearchStepButtonClick $Sender $EventArgs -Direction 'Prev' })
+    $CloseButton.Add_Click({ param($Sender, $EventArgs) Invoke-SearchCloseButtonClick $Sender $EventArgs })
 
     $ReturnValue = $SearchBarBorder
     Stop-FunctionMeasurement -FunctionName 'New-SearchBar'
     return $ReturnValue
-} # function New-SearchBar
+} # END function New-SearchBar
 
 function Get-OrCreateSearchBar {
     param([Parameter(Mandatory = $true)]$ContentHeaderBorder)
@@ -7668,9 +7666,9 @@ function Get-OrCreateSearchBar {
 
     $SearchBar = New-SearchBar -WrapperName $TargetBorder.Name
     $SlotIndex = -1
-    for ($i = 0; $i -lt $ContentHeaderBorderStack.Children.Count; $i++) {
-        if ($ContentHeaderBorderStack.Children[$i].Name -eq $ContentSlotElementName) {
-            $SlotIndex = $i
+    for ($Index = 0; $Index -lt $ContentHeaderBorderStack.Children.Count; $Index++) {
+        if ($ContentHeaderBorderStack.Children[$Index].Name -eq $ContentSlotElementName) {
+            $SlotIndex = $Index
             break
         }
     }
@@ -7685,16 +7683,16 @@ function Get-OrCreateSearchBar {
     $TargetBorder.Tag.SearchBar = $SearchBar
     Stop-FunctionMeasurement -FunctionName "Get-OrCreateSearchBar"
     return $SearchBar
-} # function Get-OrCreateSearchBar
+} # END function Get-OrCreateSearchBar
 
 #endregion #3 Content Controls Elements
 
 #region #3 Button Elements
 
 function Invoke-SearchRegexButtonClick {
-    param($s, $e)
+    param($Sender, $EventArgs)
     Start-FunctionMeasurement -FunctionName 'Invoke-SearchRegexButtonClick'
-    $SearchBarBorder = Resolve-SearchBar $s
+    $SearchBarBorder = Resolve-SearchBar $Sender
     if (-not $SearchBarBorder) { return }
 
     $CurrentUseRegex = if ($SearchBarBorder.Tag.ContainsKey('UseRegex')) { $SearchBarBorder.Tag.UseRegex } else { $true }
@@ -7702,14 +7700,14 @@ function Invoke-SearchRegexButtonClick {
     $SearchBarBorder.Tag.UseRegex = $NewUseRegex
 
     if ($NewUseRegex) {
-        $s.Background = $ButtonPrimaryBackgroundColor
-        $s.BorderBrush = $ButtonPrimaryBorderBrush
-        $s.ToolTip = $SearchRegexButtonToolTipEnabled
+        $Sender.Background = $ButtonPrimaryBackgroundColor
+        $Sender.BorderBrush = $ButtonPrimaryBorderBrush
+        $Sender.ToolTip = $SearchRegexButtonToolTipEnabled
     }
     else {
-        $s.Background = 'Transparent'
-        $s.BorderBrush = 'Transparent'
-        $s.ToolTip = $SearchRegexButtonToolTipDisabled
+        $Sender.Background = 'Transparent'
+        $Sender.BorderBrush = 'Transparent'
+        $Sender.ToolTip = $SearchRegexButtonToolTipDisabled
     }
 
     $SearchInput = Get-SearchBarInput -SearchBar $SearchBarBorder
@@ -7718,27 +7716,27 @@ function Invoke-SearchRegexButtonClick {
     }
 
     Stop-FunctionMeasurement -FunctionName 'Invoke-SearchRegexButtonClick'
-} # function Invoke-SearchRegexButtonClick
+} # END function Invoke-SearchRegexButtonClick
 
 function Invoke-SearchStepButtonClick {
     param(
-        $s,
-        $e,
+        $Sender,
+        $EventArgs,
         [ValidateSet('Next', 'Prev')][string]$Direction = 'Next'
     )
     Start-FunctionMeasurement -FunctionName 'Invoke-SearchStepButtonClick'
-    Step-SearchMatch -ChildElement $s -Direction $Direction
+    Step-SearchMatch -ChildElement $Sender -Direction $Direction
 
     Stop-FunctionMeasurement -FunctionName 'Invoke-SearchStepButtonClick'
-} # function Invoke-SearchStepButtonClick
+} # END function Invoke-SearchStepButtonClick
 
 function Invoke-SearchCloseButtonClick {
-    param($s, $e)
+    param($Sender, $EventArgs)
     Start-FunctionMeasurement -FunctionName 'Invoke-SearchCloseButtonClick'
-    Close-SearchBar -ChildElement $s
+    Close-SearchBar -ChildElement $Sender
 
     Stop-FunctionMeasurement -FunctionName 'Invoke-SearchCloseButtonClick'
-} # function Invoke-SearchCloseButtonClick
+} # END function Invoke-SearchCloseButtonClick
 
 function Set-ContentSlotCollapseState {
     param(
@@ -7801,22 +7799,22 @@ function Set-ContentSlotCollapseState {
     }
 
     Stop-FunctionMeasurement -FunctionName 'Set-ContentSlotCollapseState'
-} # function Set-ContentSlotCollapseState
+} # END function Set-ContentSlotCollapseState
 
 function Invoke-MinMaxButtonClick {
-    param($s, $e)
+    param($Sender, $EventArgs)
     Start-FunctionMeasurement -FunctionName 'Invoke-MinMaxButtonClick'
     if ([System.Windows.Forms.Control]::ModifierKeys -match 'Shift') {
         $AlternateBehavior = $true
     }
     $ChangedChild = $false
 
-    $ContentHeaderBorder = Find-ObjectWhere -Object ([ref]$s) -FindWhere { $_.Name -eq $ContentHeaderBorderName } -DigProperties 'Parent' -FindMax 1
+    $ContentHeaderBorder = Find-ObjectWhere -Object ([ref]$Sender) -FindWhere { $_.Name -eq $ContentHeaderBorderName } -DigProperties 'Parent' -FindMax 1
     $ContentSlotElement = Find-ObjectWhere -Object ([ref]$ContentHeaderBorder) -FindWhere { $_.Name -eq $ContentSlotElementName } -DepthMax 1 -DepthWhere { $_.Name -eq $ContentSlotElementName } -FindMax 1
     if ($AlternateBehavior) {
         [array]$MinMaxButtons = Find-ObjectWhere -Object ([ref]$ContentSlotElement) -FindWhere { $_.Name -eq $MinMaxButtonName } -DepthMax 1 -DepthWhere { $_.Name -eq $ContentSlotElementName }
         :MinMaxButtons foreach ($MinMaxButton in $MinMaxButtons) {
-            if ($MinMaxButton.Header -eq $s.Header) { $ChangedChild = $true }
+            if ($MinMaxButton.Header -eq $Sender.Header) { $ChangedChild = $true }
 
             $ButtonsContentHeaderBorder = Find-ObjectWhere -Object ([ref]$MinMaxButton) -FindWhere { $_.Name -eq $ContentHeaderBorderName } -DigProperties 'Parent' -FindMax 1
             $ButtonsContentSlotElement = Find-ObjectWhere -Object ([ref]$ButtonsContentHeaderBorder) -FindWhere { $_.Name -eq $ContentSlotElementName } -FindMax 1
@@ -7824,38 +7822,38 @@ function Invoke-MinMaxButtonClick {
             Set-ContentSlotCollapseState -ContentSlotElement $ButtonsContentSlotElement `
                 -MinMaxButton $MinMaxButton `
                 -ContentHeaderBorder $ButtonsContentHeaderBorder `
-                -Collapse ($s.Header -eq $MinMaxButtonMinedIcon)
+                -Collapse ($Sender.Header -eq $MinMaxButtonMinedIcon)
         } # MinMaxButtons
     }
 
-    if (!$AlternateBehavior -or ($AlternateBehavior -and (-not $ChangedChild -or $s.Header -eq $MinMaxButtonMaxedIcon))) {
+    if (!$AlternateBehavior -or ($AlternateBehavior -and (-not $ChangedChild -or $Sender.Header -eq $MinMaxButtonMaxedIcon))) {
         Set-ContentSlotCollapseState -ContentSlotElement $ContentSlotElement `
-            -MinMaxButton $s `
+            -MinMaxButton $Sender `
             -ContentHeaderBorder $ContentHeaderBorder `
-            -Collapse ($s.Header -eq $MinMaxButtonMinedIcon)
+            -Collapse ($Sender.Header -eq $MinMaxButtonMinedIcon)
     }
 
     Stop-FunctionMeasurement -FunctionName 'Invoke-MinMaxButtonClick'
-} # function Invoke-MinMaxButtonClick
+} # END function Invoke-MinMaxButtonClick
 
 function Invoke-AddArrayItemButtonClick {
-    param($s, $e)
+    param($Sender, $EventArgs)
     Start-FunctionMeasurement -FunctionName 'Invoke-AddArrayItemButtonClick'
-    if ($s -and -not $s.IsEnabled) { return }
-    $ContentHeaderBorder = Find-ObjectWhere -Object ([ref]$s) -FindWhere { $_.Name -eq $ContentHeaderBorderName } -DigProperties 'Parent' -FindMax 1
+    if ($Sender -and -not $Sender.IsEnabled) { return }
+    $ContentHeaderBorder = Find-ObjectWhere -Object ([ref]$Sender) -FindWhere { $_.Name -eq $ContentHeaderBorderName } -DigProperties 'Parent' -FindMax 1
     if ($ContentHeaderBorder) {
         $Color = '#' + $ContentHeaderBorder.Background.Color.ToString().Substring(3)
         $IndexOfColorSequence = $ColorSequence.IndexOf($Color)
 
         $ContentSlotElement = Find-ObjectWhere -Object ([ref]$ContentHeaderBorder) -FindWhere { $_.Name -eq $ContentSlotElementName } -FindMax 1
 
-        $NewItem = New-TypeContent -WrapperType 'Border' -Type $s.Tag.TrimEnd('[]') -ArrayType 'ArrayItem' -Index $ContentSlotElement.Children.Count -Depth ($IndexOfColorSequence + 1)
+        $NewItem = New-TypeContent -WrapperType 'Border' -Type $Sender.Tag.TrimEnd('[]') -ArrayType 'ArrayItem' -Index $ContentSlotElement.Children.Count -Depth ($IndexOfColorSequence + 1)
         Add-ContentToWrapper ([ref]$ContentHeaderBorder) ([ref]$NewItem)
         Update-ArrayButtonsState -Wrapper $ContentHeaderBorder
     }
 
     Stop-FunctionMeasurement -FunctionName 'Invoke-AddArrayItemButtonClick'
-} # function Invoke-AddArrayItemButtonClick
+} # END function Invoke-AddArrayItemButtonClick
 
 function Get-QuickSetActionContext {
     param(
@@ -7906,7 +7904,7 @@ function Get-QuickSetActionContext {
     }
     Stop-FunctionMeasurement -FunctionName "Get-QuickSetActionContext"
     return $ReturnValue
-} # function Get-QuickSetActionContext
+} # END function Get-QuickSetActionContext
 
 function Request-ValidatedQuickSetTarget {
     param(
@@ -7949,155 +7947,155 @@ function Request-ValidatedQuickSetTarget {
     }
     Stop-FunctionMeasurement -FunctionName "Request-ValidatedQuickSetTarget"
     return $ReturnValue
-} # function Request-ValidatedQuickSetTarget
+} # END function Request-ValidatedQuickSetTarget
 
 function Invoke-QuickSetRefreshButtonClick {
-    param($s, $e)
+    param($Sender, $EventArgs)
     Start-FunctionMeasurement -FunctionName 'Invoke-QuickSetRefreshButtonClick'
-    $Ctx = Get-QuickSetActionContext -Sender $s
-    if ($Ctx -and $Ctx.QSMenu) {
-        Update-QuickSetSubMenu -QuickSetMenuItem $Ctx.QSMenu -Wrapper $Ctx.TargetWrapper
+    $ActionContext = Get-QuickSetActionContext -Sender $Sender
+    if ($ActionContext -and $ActionContext.QSMenu) {
+        Update-QuickSetSubMenu -QuickSetMenuItem $ActionContext.QSMenu -Wrapper $ActionContext.TargetWrapper
     }
 
     Stop-FunctionMeasurement -FunctionName 'Invoke-QuickSetRefreshButtonClick'
-} # function Invoke-QuickSetRefreshButtonClick
+} # END function Invoke-QuickSetRefreshButtonClick
 
 function Invoke-QuickSetSaveButtonClick {
-    param($s, $e)
+    param($Sender, $EventArgs)
     Start-FunctionMeasurement -FunctionName 'Invoke-QuickSetSaveButtonClick'
-    $Ctx = Get-QuickSetActionContext -Sender $s -RequireActiveForAction 'save'
-    if (-not $Ctx) { return }
+    $ActionContext = Get-QuickSetActionContext -Sender $Sender -RequireActiveForAction 'save'
+    if (-not $ActionContext) { return }
 
-    if (-not [string]::IsNullOrWhiteSpace($Ctx.ActiveName)) {
-        $null = Save-QuickSetFile -Wrapper $Ctx.TargetWrapper -QuickSetName $Ctx.ActiveName
-        if ($Ctx.QSMenu) {
-            Update-QuickSetSubMenu -QuickSetMenuItem $Ctx.QSMenu -Wrapper $Ctx.TargetWrapper
+    if (-not [string]::IsNullOrWhiteSpace($ActionContext.ActiveName)) {
+        $null = Save-QuickSetFile -Wrapper $ActionContext.TargetWrapper -QuickSetName $ActionContext.ActiveName
+        if ($ActionContext.QSMenu) {
+            Update-QuickSetSubMenu -QuickSetMenuItem $ActionContext.QSMenu -Wrapper $ActionContext.TargetWrapper
         }
     }
 
     Stop-FunctionMeasurement -FunctionName 'Invoke-QuickSetSaveButtonClick'
-} # function Invoke-QuickSetSaveButtonClick
+} # END function Invoke-QuickSetSaveButtonClick
 
 function Invoke-QuickSetRenameButtonClick {
-    param($s, $e)
+    param($Sender, $EventArgs)
     Start-FunctionMeasurement -FunctionName 'Invoke-QuickSetRenameButtonClick'
-    $Ctx = Get-QuickSetActionContext -Sender $s -RequireActiveForAction 'rename' -IncludeTypeDirectory
-    if (-not $Ctx) { return }
+    $ActionContext = Get-QuickSetActionContext -Sender $Sender -RequireActiveForAction 'rename' -IncludeTypeDirectory
+    if (-not $ActionContext) { return }
 
-    if (-not (Test-Path -LiteralPath $Ctx.ActiveFilePath)) {
-        [System.Windows.MessageBox]::Show("QuickSet file not found on disk: $($Ctx.ActiveName).json", "QuickSet", [System.Windows.MessageBoxButton]::OK, [System.Windows.MessageBoxImage]::Warning) | Out-Null
+    if (-not (Test-Path -LiteralPath $ActionContext.ActiveFilePath)) {
+        [System.Windows.MessageBox]::Show("QuickSet file not found on disk: $($ActionContext.ActiveName).json", "QuickSet", [System.Windows.MessageBoxButton]::OK, [System.Windows.MessageBoxImage]::Warning) | Out-Null
         return
     }
 
-    $Target = Request-ValidatedQuickSetTarget -Title "Rename QuickSet" -Prompt "Enter new name for '$($Ctx.ActiveName)':" -DefaultValue $Ctx.ActiveName -TypeDir $Ctx.TypeDir -RejectIfSameAs $Ctx.ActiveName
+    $Target = Request-ValidatedQuickSetTarget -Title "Rename QuickSet" -Prompt "Enter new name for '$($ActionContext.ActiveName)':" -DefaultValue $ActionContext.ActiveName -TypeDir $ActionContext.TypeDir -RejectIfSameAs $ActionContext.ActiveName
     if (-not $Target) { return }
 
-    Move-Item -LiteralPath $Ctx.ActiveFilePath -Destination $Target.FilePath -Force
-    $null = Save-QuickSetFile -Wrapper $Ctx.TargetWrapper -QuickSetName $Target.Name
+    Move-Item -LiteralPath $ActionContext.ActiveFilePath -Destination $Target.FilePath -Force
+    $null = Save-QuickSetFile -Wrapper $ActionContext.TargetWrapper -QuickSetName $Target.Name
 
 
-    if ($Ctx.QSMenu) {
-        Update-QuickSetSubMenu -QuickSetMenuItem $Ctx.QSMenu -Wrapper $Ctx.TargetWrapper
+    if ($ActionContext.QSMenu) {
+        Update-QuickSetSubMenu -QuickSetMenuItem $ActionContext.QSMenu -Wrapper $ActionContext.TargetWrapper
     }
 
     Stop-FunctionMeasurement -FunctionName 'Invoke-QuickSetRenameButtonClick'
-} # function Invoke-QuickSetRenameButtonClick
+} # END function Invoke-QuickSetRenameButtonClick
 
 function Invoke-QuickSetSaveAsButtonClick {
-    param($s, $e)
+    param($Sender, $EventArgs)
     Start-FunctionMeasurement -FunctionName 'Invoke-QuickSetSaveAsButtonClick'
-    $Ctx = Get-QuickSetActionContext -Sender $s -IncludeTypeDirectory -FallbackToDisplayName
-    if (-not $Ctx) { return }
+    $ActionContext = Get-QuickSetActionContext -Sender $Sender -IncludeTypeDirectory -FallbackToDisplayName
+    if (-not $ActionContext) { return }
 
-    $TypeNameDisplay = if ($Ctx.Type -is [type]) { $Ctx.Type.Name } else { $Ctx.Type.ToString().Split('.')[-1] }
-    $Target = Request-ValidatedQuickSetTarget -Title "Save QuickSet As" -Prompt "Enter QuickSet name for $($TypeNameDisplay):" -DefaultValue $Ctx.ActiveName -TypeDir $Ctx.TypeDir -SkipConfirmForName $Ctx.ActiveName
+    $TypeNameDisplay = if ($ActionContext.Type -is [type]) { $ActionContext.Type.Name } else { $ActionContext.Type.ToString().Split('.')[-1] }
+    $Target = Request-ValidatedQuickSetTarget -Title "Save QuickSet As" -Prompt "Enter QuickSet name for $($TypeNameDisplay):" -DefaultValue $ActionContext.ActiveName -TypeDir $ActionContext.TypeDir -SkipConfirmForName $ActionContext.ActiveName
     if (-not $Target) { return }
 
-    $null = Save-QuickSetFile -Wrapper $Ctx.TargetWrapper -QuickSetName $Target.Name
+    $null = Save-QuickSetFile -Wrapper $ActionContext.TargetWrapper -QuickSetName $Target.Name
 
-    if ($Ctx.QSMenu) {
-        Set-QuickSetActiveButtonsState -QuickSetMenuItem $Ctx.QSMenu -IsEnabled $true
-        Update-QuickSetSubMenu -QuickSetMenuItem $Ctx.QSMenu -Wrapper $Ctx.TargetWrapper
+    if ($ActionContext.QSMenu) {
+        Set-QuickSetActiveButtonsState -QuickSetMenuItem $ActionContext.QSMenu -IsEnabled $true
+        Update-QuickSetSubMenu -QuickSetMenuItem $ActionContext.QSMenu -Wrapper $ActionContext.TargetWrapper
     }
 
     Stop-FunctionMeasurement -FunctionName 'Invoke-QuickSetSaveAsButtonClick'
-} # function Invoke-QuickSetSaveAsButtonClick
+} # END function Invoke-QuickSetSaveAsButtonClick
 
 function Invoke-QuickSetDeleteButtonClick {
-    param($s, $e)
+    param($Sender, $EventArgs)
     Start-FunctionMeasurement -FunctionName 'Invoke-QuickSetDeleteButtonClick'
-    $Ctx = Get-QuickSetActionContext -Sender $s -RequireActiveForAction 'delete' -IncludeTypeDirectory
-    if (-not $Ctx) { return }
+    $ActionContext = Get-QuickSetActionContext -Sender $Sender -RequireActiveForAction 'delete' -IncludeTypeDirectory
+    if (-not $ActionContext) { return }
 
-    $Confirm = Show-QuickSetConfirmDialog -Title "Delete QuickSet" -Message "Are you sure you want to delete QuickSet '$($Ctx.ActiveName)'?"
+    $Confirm = Show-QuickSetConfirmDialog -Title "Delete QuickSet" -Message "Are you sure you want to delete QuickSet '$($ActionContext.ActiveName)'?"
     if (-not $Confirm) { return }
 
-    if (Test-Path -LiteralPath $Ctx.ActiveFilePath) {
-        Remove-Item -LiteralPath $Ctx.ActiveFilePath -Force -ErrorAction SilentlyContinue
+    if (Test-Path -LiteralPath $ActionContext.ActiveFilePath) {
+        Remove-Item -LiteralPath $ActionContext.ActiveFilePath -Force -ErrorAction SilentlyContinue
     }
 
-    $Ctx.TargetWrapper.Tag.ActiveQuickSet = $null
-    Update-QuickSetBadge -Wrapper $Ctx.TargetWrapper -DisplayName $null
-    if ($Ctx.QSMenu) {
-        Set-QuickSetActiveButtonsState -QuickSetMenuItem $Ctx.QSMenu -IsEnabled $false
-        Update-QuickSetSubMenu -QuickSetMenuItem $Ctx.QSMenu -Wrapper $Ctx.TargetWrapper
+    $ActionContext.TargetWrapper.Tag.ActiveQuickSet = $null
+    Update-QuickSetBadge -Wrapper $ActionContext.TargetWrapper -DisplayName $null
+    if ($ActionContext.QSMenu) {
+        Set-QuickSetActiveButtonsState -QuickSetMenuItem $ActionContext.QSMenu -IsEnabled $false
+        Update-QuickSetSubMenu -QuickSetMenuItem $ActionContext.QSMenu -Wrapper $ActionContext.TargetWrapper
     }
 
     Stop-FunctionMeasurement -FunctionName 'Invoke-QuickSetDeleteButtonClick'
-} # function Invoke-QuickSetDeleteButtonClick
+} # END function Invoke-QuickSetDeleteButtonClick
 
 function Invoke-QuickSetClearButtonClick {
-    param($s, $e)
+    param($Sender, $EventArgs)
     Start-FunctionMeasurement -FunctionName 'Invoke-QuickSetClearButtonClick'
     try {
-        $Ctx = Get-QuickSetActionContext -Sender $s
-        if (-not $Ctx) { return }
-        Reset-WrapperQuickSet -Wrapper $Ctx.TargetWrapper -SaveCurrentValues -QuickSetMenuItem $Ctx.QSMenu
+        $ActionContext = Get-QuickSetActionContext -Sender $Sender
+        if (-not $ActionContext) { return }
+        Reset-WrapperQuickSet -Wrapper $ActionContext.TargetWrapper -SaveCurrentValues -QuickSetMenuItem $ActionContext.QSMenu
     }
     catch {
         Show-QuickSetErrorMessageBox -Action 'saving' -ErrorRecord $_
     }
 
     Stop-FunctionMeasurement -FunctionName 'Invoke-QuickSetClearButtonClick'
-} # function Invoke-QuickSetClearButtonClick
+} # END function Invoke-QuickSetClearButtonClick
 
 function Invoke-QuickSetCloseButtonClick {
-    param($s, $e)
+    param($Sender, $EventArgs)
     Start-FunctionMeasurement -FunctionName 'Invoke-QuickSetCloseButtonClick'
     try {
-        $Ctx = Get-QuickSetActionContext -Sender $s
-        if (-not $Ctx) { return }
-        Reset-WrapperQuickSet -Wrapper $Ctx.TargetWrapper -QuickSetMenuItem $Ctx.QSMenu
+        $ActionContext = Get-QuickSetActionContext -Sender $Sender
+        if (-not $ActionContext) { return }
+        Reset-WrapperQuickSet -Wrapper $ActionContext.TargetWrapper -QuickSetMenuItem $ActionContext.QSMenu
     }
     catch {
         Show-QuickSetErrorMessageBox -Action 'closing' -ErrorRecord $_
     }
 
     Stop-FunctionMeasurement -FunctionName 'Invoke-QuickSetCloseButtonClick'
-} # function Invoke-QuickSetCloseButtonClick
+} # END function Invoke-QuickSetCloseButtonClick
 
 function Invoke-ClearButtonClick {
-    param($s, $e)
+    param($Sender, $EventArgs)
     Start-FunctionMeasurement -FunctionName 'Invoke-ClearButtonClick'
-    $ContentWrapper = Get-ContentWrapperFromButton -Button $s -Suffix $ClearButtonNameSuffix
+    $ContentWrapper = Get-ContentWrapperFromButton -Button $Sender -Suffix $ClearButtonNameSuffix
     if ($ContentWrapper) { Clear-WrapperContent ([ref]$ContentWrapper) }
 
     Stop-FunctionMeasurement -FunctionName 'Invoke-ClearButtonClick'
-} # function Invoke-ClearButtonClick
+} # END function Invoke-ClearButtonClick
 
 function Invoke-RandomValuesButtonClick {
-    param($s, $e)
+    param($Sender, $EventArgs)
     Start-FunctionMeasurement -FunctionName 'Invoke-RandomValuesButtonClick'
-    $ContentWrapper = Get-ContentWrapperFromButton -Button $s -Suffix $RandomValuesButtonNameSuffix
+    $ContentWrapper = Get-ContentWrapperFromButton -Button $Sender -Suffix $RandomValuesButtonNameSuffix
     if ($ContentWrapper) { Set-WrapperRandomContent ([ref]$ContentWrapper) }
 
     Stop-FunctionMeasurement -FunctionName 'Invoke-RandomValuesButtonClick'
-} # function Invoke-RandomValuesButtonClick
+} # END function Invoke-RandomValuesButtonClick
 
 function Invoke-RandomValuesSettingsButtonClick {
-    param($s, $e)
+    param($Sender, $EventArgs)
     Start-FunctionMeasurement -FunctionName 'Invoke-RandomValuesSettingsButtonClick'
-    $TargetElement = if ($s -and $s.TemplatedParent) { $s.TemplatedParent } else { $s }
+    $TargetElement = if ($Sender -and $Sender.TemplatedParent) { $Sender.TemplatedParent } else { $Sender }
     $ContentWrapper = Get-ContentWrapperFromButton -Button $TargetElement -Suffix $RandomValuesButtonNameSuffix
     if (-not $ContentWrapper -and $script:UniversalSharedMenu -and $script:UniversalSharedMenu.Tag -is [hashtable]) {
         $ContentWrapper = $script:UniversalSharedMenu.Tag.ActiveWrapper
@@ -8114,12 +8112,12 @@ function Invoke-RandomValuesSettingsButtonClick {
     }
 
     Stop-FunctionMeasurement -FunctionName 'Invoke-RandomValuesSettingsButtonClick'
-} # function Invoke-RandomValuesSettingsButtonClick
+} # END function Invoke-RandomValuesSettingsButtonClick
 
 function Invoke-DisableEnableButtonClick {
-    param($s, $e)
+    param($Sender, $EventArgs)
     Start-FunctionMeasurement -FunctionName 'Invoke-DisableEnableButtonClick'
-    $TargetWrapper = Resolve-ActionTargetWrapper -Sender $s
+    $TargetWrapper = Resolve-ActionTargetWrapper -Sender $Sender
     if (-not $TargetWrapper) {
         Stop-FunctionMeasurement -FunctionName 'Invoke-DisableEnableButtonClick'
         return
@@ -8130,8 +8128,8 @@ function Invoke-DisableEnableButtonClick {
         return
     }
 
-    $IsAll = ($s.Header -like '* All') -or ($s.Tag -is [hashtable] -and $s.Tag.IsAll)
-    $IsDisableAction = ($s.Header -like 'Disable*')
+    $IsAll = ($Sender.Header -like '* All') -or ($Sender.Tag -is [hashtable] -and $Sender.Tag.IsAll)
+    $IsDisableAction = ($Sender.Header -like 'Disable*')
 
     if ($IsAll) {
         $NewDisabledState = $IsDisableAction
@@ -8144,15 +8142,15 @@ function Invoke-DisableEnableButtonClick {
         }
         if (-not ($TargetWrapper.Tag -is [hashtable])) { $TargetWrapper.Tag = @{} }
         $TargetWrapper.Tag.IsDisabled = $NewDisabledState
-        $s.Header = if ($NewDisabledState) { 'Enable All' } else { 'Disable All' }
-        $s.ToolTip = if ($NewDisabledState) { $DisableEnableButtonAllToolTipDisabled } else { $DisableEnableButtonAllToolTipEnabled }
+        $Sender.Header = if ($NewDisabledState) { 'Enable All' } else { 'Disable All' }
+        $Sender.ToolTip = if ($NewDisabledState) { $DisableEnableButtonAllToolTipDisabled } else { $DisableEnableButtonAllToolTipEnabled }
     }
     else {
         $CurrentlyDisabled = ($TargetWrapper.Tag -is [hashtable] -and $TargetWrapper.Tag.ContainsKey('IsDisabled') -and $TargetWrapper.Tag.IsDisabled)
-        $NewDisabledState = if ($IsDisableAction) { $true } elseif ($s.Header -like 'Enable*') { $false } else { -not $CurrentlyDisabled }
+        $NewDisabledState = if ($IsDisableAction) { $true } elseif ($Sender.Header -like 'Enable*') { $false } else { -not $CurrentlyDisabled }
         Set-TargetDisabledState -Target $TargetWrapper -IsDisabled $NewDisabledState
-        $s.Header = if ($NewDisabledState) { 'Enable' } else { 'Disable' }
-        $s.ToolTip = if ($NewDisabledState) { $DisableEnableButtonToolTipDisabled } else { $DisableEnableButtonToolTipEnabled }
+        $Sender.Header = if ($NewDisabledState) { 'Enable' } else { 'Disable' }
+        $Sender.ToolTip = if ($NewDisabledState) { $DisableEnableButtonToolTipDisabled } else { $DisableEnableButtonToolTipEnabled }
     }
 
     if ($script:UniversalSharedMenu -and $script:UniversalSharedMenu.Tag -is [hashtable] -and $script:UniversalSharedMenu.Tag.ActiveWrapper -eq $TargetWrapper) {
@@ -8160,16 +8158,16 @@ function Invoke-DisableEnableButtonClick {
     }
 
     Stop-FunctionMeasurement -FunctionName 'Invoke-DisableEnableButtonClick'
-} # function Invoke-DisableEnableButtonClick
+} # END function Invoke-DisableEnableButtonClick
 
 function Invoke-DeleteButtonClick {
-    param($s, $e)
+    param($Sender, $EventArgs)
     Start-FunctionMeasurement -FunctionName 'Invoke-DeleteButtonClick'
-    if ((Get-IsLocked $s)) { return }
-    $ContentWrapper = Get-ContentWrapperFromButton -Button $s -Suffix $DeleteButtonNameSuffix
+    if ((Get-IsLocked $Sender)) { return }
+    $ContentWrapper = Get-ContentWrapperFromButton -Button $Sender -Suffix $DeleteButtonNameSuffix
     if (-not $ContentWrapper) { return }
 
-    $IsAll = $s.Header -like '* All'
+    $IsAll = $Sender.Header -like '* All'
     if ($IsAll) {
         $ContentSlotElement = Get-WrapperContentSlot -Wrapper $ContentWrapper
         if ($ContentSlotElement) {
@@ -8181,13 +8179,13 @@ function Invoke-DeleteButtonClick {
     }
 
     Stop-FunctionMeasurement -FunctionName 'Invoke-DeleteButtonClick'
-} # function Invoke-DeleteButtonClick
+} # END function Invoke-DeleteButtonClick
 
 function Invoke-SearchButtonClick {
-    param($s, $e)
+    param($Sender, $EventArgs)
     Start-FunctionMeasurement -FunctionName 'Invoke-SearchButtonClick'
-    if ($s -and -not $s.IsEnabled) { return }
-    $ContentHeaderBorder = Get-ParentWrapperBorder -Element $s -HeaderOnly
+    if ($Sender -and -not $Sender.IsEnabled) { return }
+    $ContentHeaderBorder = Get-ParentWrapperBorder -Element $Sender -HeaderOnly
     if (-not $ContentHeaderBorder) { return }
 
     $ContentHeaderBorderStack = Find-ObjectWhere -Object ([ref]$ContentHeaderBorder) -FindWhere { $_.Name -eq $ContentHeaderBorderStackName } -FindMax 1
@@ -8240,12 +8238,12 @@ function Invoke-SearchButtonClick {
     }
 
     Stop-FunctionMeasurement -FunctionName 'Invoke-SearchButtonClick'
-} # function Invoke-SearchButtonClick
+} # END function Invoke-SearchButtonClick
 
 function Invoke-LockUnlockButtonClick {
-    param($s, $e)
+    param($Sender, $EventArgs)
     Start-FunctionMeasurement -FunctionName 'Invoke-LockUnlockButtonClick'
-    $TargetWrapper = Resolve-ActionTargetWrapper -Sender $s
+    $TargetWrapper = Resolve-ActionTargetWrapper -Sender $Sender
     if (-not $TargetWrapper) {
         Stop-FunctionMeasurement -FunctionName 'Invoke-LockUnlockButtonClick'
         return
@@ -8257,7 +8255,7 @@ function Invoke-LockUnlockButtonClick {
     Set-TargetLockedState -Target $TargetWrapper -IsLocked $NewLockedState
 
     Stop-FunctionMeasurement -FunctionName 'Invoke-LockUnlockButtonClick'
-} # function Invoke-LockUnlockButtonClick
+} # END function Invoke-LockUnlockButtonClick
 
 function New-ActionMenuItem {
     param(
@@ -8301,7 +8299,7 @@ function New-ActionMenuItem {
     $ReturnValue = $MenuItem
     Stop-FunctionMeasurement -FunctionName "New-ActionMenuItem"
     return $ReturnValue
-} # function New-ActionMenuItem
+} # END function New-ActionMenuItem
 
 function New-MinMaxButton {
     Start-FunctionMeasurement -FunctionName 'New-MinMaxButton'
@@ -8309,10 +8307,10 @@ function New-MinMaxButton {
         -Name $MinMaxButtonName `
         -Header $MinMaxButtonMinedIcon `
         -ToolTip $MinMaxButtonMinedToolTip `
-        -OnClick { param($s, $e) Invoke-MinMaxButtonClick $s $e }
+        -OnClick { param($Sender, $EventArgs) Invoke-MinMaxButtonClick $Sender $EventArgs }
     Stop-FunctionMeasurement -FunctionName 'New-MinMaxButton'
     return $ReturnValue
-} # function New-MinMaxButton
+} # END function New-MinMaxButton
 
 function New-AddArrayItemButton {
     param( [type]$Type )
@@ -8322,11 +8320,11 @@ function New-AddArrayItemButton {
         -Header $AddArrayItemButtonIcon `
         -ToolTip $AddArrayItemButtonToolTip `
         -Tag $Type.FullName `
-        -OnClick { param($s, $e) Invoke-AddArrayItemButtonClick $s $e } `
+        -OnClick { param($Sender, $EventArgs) Invoke-AddArrayItemButtonClick $Sender $EventArgs } `
         -IsLockable
     Stop-FunctionMeasurement -FunctionName 'New-AddArrayItemButton'
     return $ReturnValue
-} # function New-AddArrayItemButton
+} # END function New-AddArrayItemButton
 
 function New-QuickSetMenuItem {
     param(
@@ -8356,7 +8354,7 @@ function New-QuickSetMenuItem {
         -Header $QuickSetRefreshButtonHeader `
         -Icon $QuickSetRefreshButtonIcon `
         -ToolTip $QuickSetRefreshButtonToolTip `
-        -OnClick { param($s, $e) Invoke-QuickSetRefreshButtonClick $s $e } `
+        -OnClick { param($Sender, $EventArgs) Invoke-QuickSetRefreshButtonClick $Sender $EventArgs } `
         -ShowOnDisabled
     $QuickSetMenu.Items.Add($RefreshButton) | Out-Null
     $QuickSetMenu.Items.Add((New-BaseSeparator)) | Out-Null
@@ -8366,7 +8364,7 @@ function New-QuickSetMenuItem {
         -Header $QuickSetSaveButtonHeader `
         -Icon $QuickSetSaveButtonIcon `
         -ToolTip $QuickSetSaveButtonToolTip `
-        -OnClick { param($s, $e) Invoke-QuickSetSaveButtonClick $s $e } `
+        -OnClick { param($Sender, $EventArgs) Invoke-QuickSetSaveButtonClick $Sender $EventArgs } `
         -ShowOnDisabled
     $SaveButton.IsEnabled = $false
     $QuickSetMenu.Items.Add($SaveButton) | Out-Null
@@ -8376,7 +8374,7 @@ function New-QuickSetMenuItem {
         -Header $QuickSetSaveAsButtonHeader `
         -Icon $QuickSetSaveAsButtonIcon `
         -ToolTip $QuickSetSaveAsButtonToolTip `
-        -OnClick { param($s, $e) Invoke-QuickSetSaveAsButtonClick $s $e } `
+        -OnClick { param($Sender, $EventArgs) Invoke-QuickSetSaveAsButtonClick $Sender $EventArgs } `
         -ShowOnDisabled
     $SaveAsButton.IsEnabled = $IsConstruct
     $QuickSetMenu.Items.Add($SaveAsButton) | Out-Null
@@ -8386,7 +8384,7 @@ function New-QuickSetMenuItem {
         -Header $QuickSetRenameButtonHeader `
         -Icon $QuickSetRenameButtonIcon `
         -ToolTip $QuickSetRenameButtonToolTip `
-        -OnClick { param($s, $e) Invoke-QuickSetRenameButtonClick $s $e } `
+        -OnClick { param($Sender, $EventArgs) Invoke-QuickSetRenameButtonClick $Sender $EventArgs } `
         -ShowOnDisabled
     $RenameButton.IsEnabled = $false
     $QuickSetMenu.Items.Add($RenameButton) | Out-Null
@@ -8397,7 +8395,7 @@ function New-QuickSetMenuItem {
         -Header $QuickSetClearButtonHeader `
         -Icon $QuickSetClearButtonIcon `
         -ToolTip $QuickSetClearButtonToolTip `
-        -OnClick { param($s, $e) Invoke-QuickSetClearButtonClick $s $e } `
+        -OnClick { param($Sender, $EventArgs) Invoke-QuickSetClearButtonClick $Sender $EventArgs } `
         -ShowOnDisabled
     $ClearButton.IsEnabled = $false
     $QuickSetMenu.Items.Add($ClearButton) | Out-Null
@@ -8407,7 +8405,7 @@ function New-QuickSetMenuItem {
         -Header $QuickSetCloseButtonHeader `
         -Icon $QuickSetCloseButtonIcon `
         -ToolTip $QuickSetCloseButtonToolTip `
-        -OnClick { param($s, $e) Invoke-QuickSetCloseButtonClick $s $e } `
+        -OnClick { param($Sender, $EventArgs) Invoke-QuickSetCloseButtonClick $Sender $EventArgs } `
         -ShowOnDisabled
     $CloseButton.IsEnabled = $false
     $QuickSetMenu.Items.Add($CloseButton) | Out-Null
@@ -8417,7 +8415,7 @@ function New-QuickSetMenuItem {
         -Header $QuickSetDeleteButtonHeader `
         -Icon $QuickSetDeleteButtonIcon `
         -ToolTip $QuickSetDeleteButtonToolTip `
-        -OnClick { param($s, $e) Invoke-QuickSetDeleteButtonClick $s $e } `
+        -OnClick { param($Sender, $EventArgs) Invoke-QuickSetDeleteButtonClick $Sender $EventArgs } `
         -ShowOnDisabled
     $DeleteButton.IsEnabled = $false
     $QuickSetMenu.Items.Add($DeleteButton) | Out-Null
@@ -8425,17 +8423,17 @@ function New-QuickSetMenuItem {
     # Populate the Set submenu once, the first time the QuickSet menu is opened
     $LoadedState = @{ HasRefreshed = $false }
     $QuickSetMenu.Add_SubmenuOpened(({
-                param($s, $e)
-                if ($e.Source -ne $s) { return }
+                param($Sender, $EventArgs)
+                if ($EventArgs.Source -ne $Sender) { return }
                 if ($LoadedState.HasRefreshed) { return }
                 $LoadedState.HasRefreshed = $true
-                Invoke-QuickSetRefreshButtonClick $s $e
+                Invoke-QuickSetRefreshButtonClick $Sender $EventArgs
             }).GetNewClosure())
 
     $ReturnValue = $QuickSetMenu
     Stop-FunctionMeasurement -FunctionName 'New-QuickSetMenuItem'
     return $ReturnValue
-} # function New-QuickSetMenuItem
+} # END function New-QuickSetMenuItem
 
 function Test-IsSimpleContentType {
     param($Type)
@@ -8456,7 +8454,7 @@ function Test-IsSimpleContentType {
     }
     Stop-FunctionMeasurement -FunctionName "Test-IsSimpleContentType"
     return $false
-} # function Test-IsSimpleContentType
+} # END function Test-IsSimpleContentType
 
 function Get-WrapperSortableScalarValue {
     param(
@@ -8511,10 +8509,10 @@ function Get-WrapperSortableScalarValue {
         return $RawValue.ToString()
     }
 
-    $DTP = Find-ObjectWhere -Object ([ref]$Target) -FindWhere { $_.Name -eq $CustomDateTimePickerName } -DepthMax 0 -DepthWhere $StopAtChild -FindMax 1
-    if ($DTP -is [array]) { $DTP = $DTP[0] }
-    if ($DTP) {
-        $RawDate = Get-ContentValue -Object $DTP
+    $DateTimePicker = Find-ObjectWhere -Object ([ref]$Target) -FindWhere { $_.Name -eq $CustomDateTimePickerName } -DepthMax 0 -DepthWhere $StopAtChild -FindMax 1
+    if ($DateTimePicker -is [array]) { $DateTimePicker = $DateTimePicker[0] }
+    if ($DateTimePicker) {
+        $RawDate = Get-ContentValue -Object $DateTimePicker
         if ($null -eq $RawDate -or ($RawDate -is [string] -and [string]::IsNullOrWhiteSpace($RawDate))) {
             return $null
         }
@@ -8527,7 +8525,7 @@ function Get-WrapperSortableScalarValue {
 
     Stop-FunctionMeasurement -FunctionName "Get-WrapperSortableScalarValue"
     return $null
-} # function Get-WrapperSortableScalarValue
+} # END function Get-WrapperSortableScalarValue
 
 function Get-ArrayItemSortKey {
     param(
@@ -8544,9 +8542,9 @@ function Get-ArrayItemSortKey {
     if ($PropertyPath -and $PropertyPath.Count -gt 0) {
         foreach ($StepName in $PropertyPath) {
             if (-not $CurrentWrapper) { return $null }
-            $CurrTag = if ($CurrentWrapper.Tag -is [hashtable]) { $CurrentWrapper.Tag } else { @{} }
-            $ConstructPanel = if ($CurrTag.IsConstruct -and $CurrTag.Construct) {
-                $CurrTag.Construct
+            $CurrentTag = if ($CurrentWrapper.Tag -is [hashtable]) { $CurrentWrapper.Tag } else { @{} }
+            $ConstructPanel = if ($CurrentTag.IsConstruct -and $CurrentTag.Construct) {
+                $CurrentTag.Construct
             }
             else {
                 Find-ObjectWhere -Object ([ref]$CurrentWrapper) -FindWhere { $_.Name -eq $ConstructName } -DepthMax 1 -DepthWhere { $_.Name -eq $ConstructName } -FindMax 1
@@ -8614,7 +8612,7 @@ function Get-ArrayItemSortKey {
 
     Stop-FunctionMeasurement -FunctionName "Get-ArrayItemSortKey"
     return (Get-WrapperSortableScalarValue -Wrapper $TargetItem -SortByArrayCount:$SortByArrayCount)
-} # function Get-ArrayItemSortKey
+} # END function Get-ArrayItemSortKey
 
 function Invoke-ArraySort {
     param(
@@ -8644,7 +8642,7 @@ function Invoke-ArraySort {
 
     $NonEmptyEntries = [System.Collections.ArrayList]@()
     $EmptyEntries = [System.Collections.ArrayList]@()
-    $Idx = 0
+    $Index = 0
 
     foreach ($ChildWrapper in @($ContentSlot.Children)) {
         $SortKey = Get-ArrayItemSortKey -ItemWrapper $ChildWrapper -PropertyPath $PropertyPath -SortByTitle:$SortByTitle -SortByArrayCount:$SortByArrayCount
@@ -8652,7 +8650,7 @@ function Invoke-ArraySort {
         $Entry = [PSCustomObject]@{
             Wrapper       = $ChildWrapper
             SortKey       = $SortKey
-            OriginalIndex = $Idx
+            OriginalIndex = $Index
         }
         if ($IsEmpty) {
             [void]$EmptyEntries.Add($Entry)
@@ -8660,7 +8658,7 @@ function Invoke-ArraySort {
         else {
             [void]$NonEmptyEntries.Add($Entry)
         }
-        $Idx++
+        $Index++
     }
 
     $IsDescending = ($Direction -eq 'Descending')
@@ -8681,7 +8679,7 @@ function Invoke-ArraySort {
     Reset-ArrayIndexes ([ref]$ContentSlot)
 
     Stop-FunctionMeasurement -FunctionName 'Invoke-ArraySort'
-} # function Invoke-ArraySort
+} # END function Invoke-ArraySort
 
 function Add-SortDirectionMenuItems {
     param(
@@ -8711,19 +8709,19 @@ function Add-SortDirectionMenuItems {
     $BoundByArrayCount = [bool]$SortByArrayCount
 
     $AscItem.Add_Click(({
-                param($s, $e)
-                Invoke-ArraySort -Sender $s -ActionFrom $BoundActionFrom -Direction 'Ascending' -PropertyPath $BoundPath -SortByTitle:$BoundByTitle -SortByArrayCount:$BoundByArrayCount
+                param($Sender, $EventArgs)
+                Invoke-ArraySort -Sender $Sender -ActionFrom $BoundActionFrom -Direction 'Ascending' -PropertyPath $BoundPath -SortByTitle:$BoundByTitle -SortByArrayCount:$BoundByArrayCount
             }).GetNewClosure())
 
     $DescItem.Add_Click(({
-                param($s, $e)
-                Invoke-ArraySort -Sender $s -ActionFrom $BoundActionFrom -Direction 'Descending' -PropertyPath $BoundPath -SortByTitle:$BoundByTitle -SortByArrayCount:$BoundByArrayCount
+                param($Sender, $EventArgs)
+                Invoke-ArraySort -Sender $Sender -ActionFrom $BoundActionFrom -Direction 'Descending' -PropertyPath $BoundPath -SortByTitle:$BoundByTitle -SortByArrayCount:$BoundByArrayCount
             }).GetNewClosure())
 
     $ParentMenuItem.Items.Add($AscItem) | Out-Null
     $ParentMenuItem.Items.Add($DescItem) | Out-Null
     Stop-FunctionMeasurement -FunctionName "Add-SortDirectionMenuItems"
-} # function Add-SortDirectionMenuItems
+} # END function Add-SortDirectionMenuItems
 
 function Add-ConstructSortPropertyMenuItems {
     param(
@@ -8788,7 +8786,7 @@ function Add-ConstructSortPropertyMenuItems {
         }
     }
     Stop-FunctionMeasurement -FunctionName "Add-ConstructSortPropertyMenuItems"
-} # function Add-ConstructSortPropertyMenuItems
+} # END function Add-ConstructSortPropertyMenuItems
 
 function New-SortMenuItem {
     param(
@@ -8829,7 +8827,7 @@ function New-SortMenuItem {
     $ReturnValue = $SortMenu
     Stop-FunctionMeasurement -FunctionName 'New-SortMenuItem'
     return $ReturnValue
-} # function New-SortMenuItem
+} # END function New-SortMenuItem
 
 function Get-WrapperTypeClipboardKey {
     param([Parameter(Mandatory)]$Wrapper)
@@ -8860,7 +8858,7 @@ function Get-WrapperTypeClipboardKey {
     }
     Stop-FunctionMeasurement -FunctionName "Get-WrapperTypeClipboardKey"
     return $TypeName
-} # function Get-WrapperTypeClipboardKey
+} # END function Get-WrapperTypeClipboardKey
 
 function Test-HasClipboardForWrapper {
     param([Parameter(Mandatory)]$Wrapper)
@@ -8870,7 +8868,7 @@ function Test-HasClipboardForWrapper {
     $TypeKey = Get-WrapperTypeClipboardKey -Wrapper $Target
     Stop-FunctionMeasurement -FunctionName "Test-HasClipboardForWrapper"
     return ($TypeClipboard -is [hashtable] -and $TypeClipboard.ContainsKey($TypeKey))
-} # function Test-HasClipboardForWrapper
+} # END function Test-HasClipboardForWrapper
 
 function Update-WrapperPasteButtonState {
     param([Parameter(Mandatory)]$Wrapper)
@@ -8886,7 +8884,7 @@ function Update-WrapperPasteButtonState {
     Set-MenuButtonsEnabledState -Menu $Menu -Suffixes @($PasteButtonNameSuffix) -IsEnabled ($HasClipboard -and (-not $IsLocked))
 
     Stop-FunctionMeasurement -FunctionName 'Update-WrapperPasteButtonState'
-} # function Update-WrapperPasteButtonState
+} # END function Update-WrapperPasteButtonState
 
 function Save-WrapperToTypeClipboard {
     param(
@@ -8919,7 +8917,7 @@ function Save-WrapperToTypeClipboard {
 
     Stop-FunctionMeasurement -FunctionName "Save-WrapperToTypeClipboard"
     return $CurrentValue
-} # function Save-WrapperToTypeClipboard
+} # END function Save-WrapperToTypeClipboard
 
 function Get-TypeClipboardSnapshot {
     param(
@@ -8945,7 +8943,7 @@ function Get-TypeClipboardSnapshot {
     }
     Stop-FunctionMeasurement -FunctionName "Get-TypeClipboardSnapshot"
     return $Result
-} # function Get-TypeClipboardSnapshot
+} # END function Get-TypeClipboardSnapshot
 
 function Convert-QuickSetNodeToCsvRowObject {
     param($Node)
@@ -8957,21 +8955,21 @@ function Convert-QuickSetNodeToCsvRowObject {
     }
 
     if (($Node -is [System.Collections.IDictionary] -or $Node -is [System.Management.Automation.PSCustomObject]) -and $Node -isnot [array]) {
-        $PropNames = if ($Node -is [System.Collections.IDictionary]) { @($Node.Keys) } else { @($Node.PSObject.Properties.Name) }
-        $HasValueEnvelope = ($PropNames -contains 'value') -and (($PropNames -contains 'displayName') -or ($PropNames -contains 'isMinimized') -or ($PropNames -contains 'isLocked') -or ($PropNames -contains 'isDisabled'))
+        $PropertyNames = if ($Node -is [System.Collections.IDictionary]) { @($Node.Keys) } else { @($Node.PSObject.Properties.Name) }
+        $HasValueEnvelope = ($PropertyNames -contains 'value') -and (($PropertyNames -contains 'displayName') -or ($PropertyNames -contains 'isMinimized') -or ($PropertyNames -contains 'isLocked') -or ($PropertyNames -contains 'isDisabled'))
 
         if ($HasValueEnvelope) {
             foreach ($MetaKey in @('displayName', 'isMinimized', 'isLocked', 'isDisabled')) {
-                if ($PropNames -contains $MetaKey) {
+                if ($PropertyNames -contains $MetaKey) {
                     $Row[$MetaKey] = if ($Node -is [System.Collections.IDictionary]) { $Node[$MetaKey] } else { $Node.$MetaKey }
                 }
             }
             $Inner = if ($Node -is [System.Collections.IDictionary]) { $Node['value'] } else { $Node.value }
             if (($Inner -is [System.Collections.IDictionary] -or $Inner -is [System.Management.Automation.PSCustomObject]) -and $Inner -isnot [array]) {
-                $InnerProps = if ($Inner -is [System.Collections.IDictionary]) { @($Inner.Keys) } else { @($Inner.PSObject.Properties.Name) }
-                foreach ($K in $InnerProps) {
-                    $V = if ($Inner -is [System.Collections.IDictionary]) { $Inner[$K] } else { $Inner.$K }
-                    $Row[$K] = Format-CsvCellValue -Value $V
+                $InnerProperties = if ($Inner -is [System.Collections.IDictionary]) { @($Inner.Keys) } else { @($Inner.PSObject.Properties.Name) }
+                foreach ($Key in $InnerProperties) {
+                    $Value = if ($Inner -is [System.Collections.IDictionary]) { $Inner[$Key] } else { $Inner.$Key }
+                    $Row[$Key] = Format-CsvCellValue -Value $Value
                 }
             }
             else {
@@ -8979,9 +8977,9 @@ function Convert-QuickSetNodeToCsvRowObject {
             }
         }
         else {
-            foreach ($K in $PropNames) {
-                $V = if ($Node -is [System.Collections.IDictionary]) { $Node[$K] } else { $Node.$K }
-                $Row[$K] = Format-CsvCellValue -Value $V
+            foreach ($Key in $PropertyNames) {
+                $Value = if ($Node -is [System.Collections.IDictionary]) { $Node[$Key] } else { $Node.$Key }
+                $Row[$Key] = Format-CsvCellValue -Value $Value
             }
         }
         return [PSCustomObject]$Row
@@ -8990,7 +8988,7 @@ function Convert-QuickSetNodeToCsvRowObject {
     $Row['value'] = $Node
     Stop-FunctionMeasurement -FunctionName "Convert-QuickSetNodeToCsvRowObject"
     return [PSCustomObject]$Row
-} # function Convert-QuickSetNodeToCsvRowObject
+} # END function Convert-QuickSetNodeToCsvRowObject
 
 function Convert-WrapperValueToTextFormat {
     param(
@@ -9022,8 +9020,8 @@ function Convert-WrapperValueToTextFormat {
 
             if ($null -ne $TargetItems) {
                 $RowObjects = [System.Collections.ArrayList]@()
-                foreach ($Elem in $TargetItems) {
-                    [void]$RowObjects.Add((Convert-QuickSetNodeToCsvRowObject -Node $Elem))
+                foreach ($Element in $TargetItems) {
+                    [void]$RowObjects.Add((Convert-QuickSetNodeToCsvRowObject -Node $Element))
                 }
                 if ($RowObjects.Count -eq 0) { return '' }
                 return ((@($RowObjects) | ConvertTo-Csv -NoTypeInformation) -join [Environment]::NewLine)
@@ -9034,12 +9032,12 @@ function Convert-WrapperValueToTextFormat {
         }
     }
     Stop-FunctionMeasurement -FunctionName "Convert-WrapperValueToTextFormat"
-} # function Convert-WrapperValueToTextFormat
+} # END function Convert-WrapperValueToTextFormat
 
 function Invoke-CopyButtonClick {
-    param($s, $e, [string]$ActionFrom)
+    param($Sender, $EventArgs, [string]$ActionFrom)
     Start-FunctionMeasurement -FunctionName 'Invoke-CopyButtonClick'
-    $TargetSender = Resolve-TargetElement $s
+    $TargetSender = Resolve-TargetElement $Sender
     if (-not $TargetSender) { return }
 
     $ContentWrapper = Resolve-ActionTargetWrapper -Sender $TargetSender -ActionFrom $ActionFrom -FallbackSuffix $CopyButtonNameSuffix
@@ -9047,18 +9045,18 @@ function Invoke-CopyButtonClick {
     $null = Save-WrapperToTypeClipboard -Wrapper $ContentWrapper
 
     Stop-FunctionMeasurement -FunctionName 'Invoke-CopyButtonClick'
-} # function Invoke-CopyButtonClick
+} # END function Invoke-CopyButtonClick
 
 function Invoke-CopyAsButtonClick {
     param(
-        $s,
-        $e,
+        $Sender,
+        $EventArgs,
         [Parameter(Mandatory)][string]$ActionFrom,
         [Parameter(Mandatory)][ValidateSet('JSON', 'XML', 'CSV')][string]$Format,
         [switch]$ValuesOnly
     )
     Start-FunctionMeasurement -FunctionName 'Invoke-CopyAsButtonClick'
-    $TargetSender = Resolve-TargetElement $s
+    $TargetSender = Resolve-TargetElement $Sender
     if (-not $TargetSender) { return }
 
     $ContentWrapper = Resolve-ActionTargetWrapper -Sender $TargetSender -ActionFrom $ActionFrom
@@ -9070,17 +9068,17 @@ function Invoke-CopyAsButtonClick {
     [System.Windows.Clipboard]::SetText([string]$FormattedText)
 
     Stop-FunctionMeasurement -FunctionName 'Invoke-CopyAsButtonClick'
-} # function Invoke-CopyAsButtonClick
+} # END function Invoke-CopyAsButtonClick
 
 function Invoke-PasteButtonClick {
     param(
-        $s,
-        $e,
+        $Sender,
+        $EventArgs,
         [string]$ActionFrom,
         [switch]$ValuesOnly
     )
     Start-FunctionMeasurement -FunctionName 'Invoke-PasteButtonClick'
-    $TargetSender = Resolve-TargetElement $s
+    $TargetSender = Resolve-TargetElement $Sender
     if (-not $TargetSender) { return }
 
     $ContentWrapper = Resolve-ActionTargetWrapper -Sender $TargetSender -ActionFrom $ActionFrom -FallbackSuffix $PasteButtonNameSuffix
@@ -9094,7 +9092,7 @@ function Invoke-PasteButtonClick {
     Set-WrapperQuickSetValue -Wrapper $ContentWrapper -Value $Snapshot.Value -ValuesOnly:$Snapshot.ValuesOnly
 
     Stop-FunctionMeasurement -FunctionName 'Invoke-PasteButtonClick'
-} # function Invoke-PasteButtonClick
+} # END function Invoke-PasteButtonClick
 
 function Get-PasteButtonToolTip {
     param([Parameter(Mandatory)]$Button)
@@ -9106,7 +9104,7 @@ function Get-PasteButtonToolTip {
     }
     Stop-FunctionMeasurement -FunctionName "Get-PasteButtonToolTip"
     return "$PasteButtonToolTip`n$EmptyClipboardButtonToolTip"
-} # function Get-PasteButtonToolTip
+} # END function Get-PasteButtonToolTip
 
 function Add-ScopeMenuItems {
     param(
@@ -9130,19 +9128,19 @@ function Add-ScopeMenuItems {
     }
 
     $FullItem.Add_Click(({
-                param($s, $e)
-                & $OnClick $s $e $false
+                param($Sender, $EventArgs)
+                & $OnClick $Sender $EventArgs $false
             }).GetNewClosure())
 
     $ValuesItem.Add_Click(({
-                param($s, $e)
-                & $OnClick $s $e $true
+                param($Sender, $EventArgs)
+                & $OnClick $Sender $EventArgs $true
             }).GetNewClosure())
 
     $ParentMenuItem.Items.Add($FullItem) | Out-Null
     $ParentMenuItem.Items.Add($ValuesItem) | Out-Null
     Stop-FunctionMeasurement -FunctionName "Add-ScopeMenuItems"
-} # function Add-ScopeMenuItems
+} # END function Add-ScopeMenuItems
 
 function Add-CopyScopeMenuItems {
     param(
@@ -9159,27 +9157,27 @@ function Add-CopyScopeMenuItems {
         -FullToolTip $CopyFullItemToolTip `
         -ValuesToolTip $CopyValuesOnlyToolTip `
         -OnClick ({
-            param($s, $e, [bool]$ValuesOnly)
+            param($Sender, $EventArgs, [bool]$ValuesOnly)
             if ([string]::IsNullOrEmpty($BoundFormat)) {
                 if ($ValuesOnly) {
-                    Invoke-CopyButtonClick -s $s -e $e -ActionFrom $BoundActionFrom -ValuesOnly
+                    Invoke-CopyButtonClick -s $Sender -e $EventArgs -ActionFrom $BoundActionFrom -ValuesOnly
                 }
                 else {
-                    Invoke-CopyButtonClick -s $s -e $e -ActionFrom $BoundActionFrom
+                    Invoke-CopyButtonClick -s $Sender -e $EventArgs -ActionFrom $BoundActionFrom
                 }
             }
             else {
                 if ($ValuesOnly) {
-                    Invoke-CopyAsButtonClick -s $s -e $e -ActionFrom $BoundActionFrom -Format $BoundFormat -ValuesOnly
+                    Invoke-CopyAsButtonClick -s $Sender -e $EventArgs -ActionFrom $BoundActionFrom -Format $BoundFormat -ValuesOnly
                 }
                 else {
-                    Invoke-CopyAsButtonClick -s $s -e $e -ActionFrom $BoundActionFrom -Format $BoundFormat
+                    Invoke-CopyAsButtonClick -s $Sender -e $EventArgs -ActionFrom $BoundActionFrom -Format $BoundFormat
                 }
             }
         }).GetNewClosure()
 
     Stop-FunctionMeasurement -FunctionName "Add-CopyScopeMenuItems"
-} # function Add-CopyScopeMenuItems
+} # END function Add-CopyScopeMenuItems
 
 function New-CopyButton {
     param([string]$ActionFrom = $ContentHeaderBorderName)
@@ -9189,11 +9187,11 @@ function New-CopyButton {
         -Header $CopyButtonHeader `
         -Icon $CopyButtonIcon `
         -ToolTip $CopyButtonToolTip `
-        -OnClick { param($s, $e) Invoke-CopyButtonClick $s $e } `
+        -OnClick { param($Sender, $EventArgs) Invoke-CopyButtonClick $Sender $EventArgs } `
         -IsLockable
     Stop-FunctionMeasurement -FunctionName 'New-CopyButton'
     return $ReturnValue
-} # function New-CopyButton
+} # END function New-CopyButton
 
 function New-CopyAsMenuItem {
     param([string]$ActionFrom = $ContentHeaderBorderName)
@@ -9212,11 +9210,11 @@ function New-CopyAsMenuItem {
 
     $PopulatedState = @{ IsPopulated = $false }
     $CopyAsMenu.Add_SubmenuOpened(({
-                param($s, $e)
-                if ($e.Source -ne $s) { return }
+                param($Sender, $EventArgs)
+                if ($EventArgs.Source -ne $Sender) { return }
                 if ($PopulatedState.IsPopulated) { return }
                 $PopulatedState.IsPopulated = $true
-                $s.Items.Clear()
+                $Sender.Items.Clear()
 
                 $Formats = @(
                     @{ Format = 'JSON'; NameSuffix = $CopyAsJsonButtonNameSuffix; Header = $CopyAsJsonHeader; Icon = $CopyAsJsonIcon; ToolTip = $CopyAsJsonToolTip },
@@ -9224,23 +9222,23 @@ function New-CopyAsMenuItem {
                     @{ Format = 'CSV'; NameSuffix = $CopyAsCsvButtonNameSuffix; Header = $CopyAsCsvHeader; Icon = $CopyAsCsvIcon; ToolTip = $CopyAsCsvToolTip }
                 )
 
-                foreach ($Fmt in $Formats) {
+                foreach ($Format in $Formats) {
                     $FmtItem = New-BaseMenuItem @{
-                        Name          = "$ActionFrom`_$($Fmt.NameSuffix)"
-                        Header        = $Fmt.Header
-                        Icon          = $Fmt.Icon
-                        ToolTip       = $Fmt.ToolTip
+                        Name          = "$ActionFrom`_$($Format.NameSuffix)"
+                        Header        = $Format.Header
+                        Icon          = $Format.Icon
+                        ToolTip       = $Format.ToolTip
                         FlowDirection = 'LeftToRight'
                     }
-                    Add-CopyScopeMenuItems -ParentMenuItem $FmtItem -ActionFrom $ActionFrom -Format $Fmt.Format
-                    $s.Items.Add($FmtItem) | Out-Null
+                    Add-CopyScopeMenuItems -ParentMenuItem $FmtItem -ActionFrom $ActionFrom -Format $Format.Format
+                    $Sender.Items.Add($FmtItem) | Out-Null
                 }
             }).GetNewClosure())
 
     $ReturnValue = $CopyAsMenu
     Stop-FunctionMeasurement -FunctionName 'New-CopyAsMenuItem'
     return $ReturnValue
-} # function New-CopyAsMenuItem
+} # END function New-CopyAsMenuItem
 
 function New-PasteButton {
     param([string]$ActionFrom = $ContentHeaderBorderName)
@@ -9252,8 +9250,8 @@ function New-PasteButton {
         -ToolTip $PasteButtonToolTip `
         -ShowOnDisabled `
         -OnToolTipOpening {
-        param($s, $e)
-        $s.ToolTip = Get-PasteButtonToolTip -Button $s
+        param($Sender, $EventArgs)
+        $Sender.ToolTip = Get-PasteButtonToolTip -Button $Sender
     }
     $PasteButton.IsEnabled = $false
 
@@ -9263,19 +9261,19 @@ function New-PasteButton {
         -FullToolTip $PasteFullItemToolTip `
         -ValuesToolTip $PasteValuesOnlyToolTip `
         -OnClick ({
-            param($s, $e, [bool]$ValuesOnly)
+            param($Sender, $EventArgs, [bool]$ValuesOnly)
             if ($ValuesOnly) {
-                Invoke-PasteButtonClick -s $s -e $e -ActionFrom $BoundActionFrom -ValuesOnly
+                Invoke-PasteButtonClick -s $Sender -e $EventArgs -ActionFrom $BoundActionFrom -ValuesOnly
             }
             else {
-                Invoke-PasteButtonClick -s $s -e $e -ActionFrom $BoundActionFrom
+                Invoke-PasteButtonClick -s $Sender -e $EventArgs -ActionFrom $BoundActionFrom
             }
         }).GetNewClosure()
 
     $ReturnValue = $PasteButton
     Stop-FunctionMeasurement -FunctionName 'New-PasteButton'
     return $ReturnValue
-} # function New-PasteButton
+} # END function New-PasteButton
 
 function Get-StandardActionButtons {
     param(
@@ -9325,7 +9323,7 @@ function Get-StandardActionButtons {
 
     Stop-FunctionMeasurement -FunctionName "Get-StandardActionButtons"
     return @($Buttons)
-} # function Get-StandardActionButtons
+} # END function Get-StandardActionButtons
 
 function Set-WrapperActionButtonsLazy {
     param(
@@ -9380,7 +9378,7 @@ function Set-WrapperActionButtonsLazy {
     $ButtonMenu.Visibility = 'Visible'
 
     Stop-FunctionMeasurement -FunctionName "Set-WrapperActionButtonsLazy"
-} # function Set-WrapperActionButtonsLazy
+} # END function Set-WrapperActionButtonsLazy
 
 function Ensure-WrapperActionButtons {
     param(
@@ -9431,9 +9429,9 @@ function Ensure-WrapperActionButtons {
         Add-ChildrenToItemsButtonMenu ([ref]$Wrapper) $Buttons
         $ButtonMenu.Tag.ActionButtonsPopulated = $true
         if (-not $ButtonMenu.Tag.ButtonsByName) { $ButtonMenu.Tag.ButtonsByName = @{} }
-        foreach ($Btn in $Buttons) {
-            if ($Btn -and $Btn.Name) {
-                $ButtonMenu.Tag.ButtonsByName[$Btn.Name] = $Btn
+        foreach ($Button in $Buttons) {
+            if ($Button -and $Button.Name) {
+                $ButtonMenu.Tag.ButtonsByName[$Button.Name] = $Button
             }
         }
 
@@ -9443,7 +9441,7 @@ function Ensure-WrapperActionButtons {
     }
 
     Stop-FunctionMeasurement -FunctionName "Ensure-WrapperActionButtons"
-} # function Ensure-WrapperActionButtons
+} # END function Ensure-WrapperActionButtons
 
 function New-ClearButton {
     param(
@@ -9457,11 +9455,11 @@ function New-ClearButton {
         -Header $Header `
         -Icon $ClearButtonIcon `
         -ToolTip $ToolTip `
-        -OnClick { param($s, $e) Invoke-ClearButtonClick $s $e } `
+        -OnClick { param($Sender, $EventArgs) Invoke-ClearButtonClick $Sender $EventArgs } `
         -IsLockable
     Stop-FunctionMeasurement -FunctionName 'New-ClearButton'
     return $ReturnValue
-} # function New-ClearButton
+} # END function New-ClearButton
 
 function Attach-RandomValuesGearHandler {
     param($TargetItem)
@@ -9474,18 +9472,18 @@ function Attach-RandomValuesGearHandler {
     if ($Gear -and -not $Gear.Tag) {
         $Gear.Tag = $true
         $Gear.Add_PreviewMouseLeftButtonDown({
-                param($s, $e)
-                $e.Handled = $true
-                Invoke-RandomValuesSettingsButtonClick $s $e
+                param($Sender, $EventArgs)
+                $EventArgs.Handled = $true
+                Invoke-RandomValuesSettingsButtonClick $Sender $EventArgs
             })
         $Gear.Add_Click({
-                param($s, $e)
-                $e.Handled = $true
-                Invoke-RandomValuesSettingsButtonClick $s $e
+                param($Sender, $EventArgs)
+                $EventArgs.Handled = $true
+                Invoke-RandomValuesSettingsButtonClick $Sender $EventArgs
             })
     }
     Stop-FunctionMeasurement -FunctionName 'Attach-RandomValuesGearHandler'
-} # function Attach-RandomValuesGearHandler
+} # END function Attach-RandomValuesGearHandler
 
 function New-RandomValuesButton {
     param(
@@ -9538,16 +9536,16 @@ function New-RandomValuesButton {
     Attach-RandomValuesGearHandler -TargetItem $RandomValuesButton
 
     $RandomValuesButton.Add_Loaded({
-            param($s, $e)
-            Attach-RandomValuesGearHandler -TargetItem $s
+            param($Sender, $EventArgs)
+            Attach-RandomValuesGearHandler -TargetItem $Sender
         })
 
-    $RandomValuesButton.Add_Click({ param($s, $e) Invoke-RandomValuesButtonClick $s $e })
+    $RandomValuesButton.Add_Click({ param($Sender, $EventArgs) Invoke-RandomValuesButtonClick $Sender $EventArgs })
     Add-LockableButtonToolTip -Button $RandomValuesButton -ToolTip $ToolTip
     $ReturnValue = $RandomValuesButton
     Stop-FunctionMeasurement -FunctionName 'New-RandomValuesButton'
     return $ReturnValue
-} # function New-RandomValuesButton
+} # END function New-RandomValuesButton
 
 function New-DisableEnableButton {
     param(
@@ -9560,15 +9558,15 @@ function New-DisableEnableButton {
         -Header $Header `
         -Icon $DisableEnableButtonIconEnabled `
         -ShowOnDisabled `
-        -OnClick { param($s, $e) Invoke-DisableEnableButtonClick $s $e } `
+        -OnClick { param($Sender, $EventArgs) Invoke-DisableEnableButtonClick $Sender $EventArgs } `
         -OnToolTipOpening {
-        param($s, $e)
-        $s.ToolTip = Get-LockableToolTip -Button $s -ToolTip (Get-DisableEnableButtonToolTip -Button $s)
+        param($Sender, $EventArgs)
+        $Sender.ToolTip = Get-LockableToolTip -Button $Sender -ToolTip (Get-DisableEnableButtonToolTip -Button $Sender)
     }
     $ReturnValue.ToolTip = Get-DisableEnableButtonToolTip -Button $ReturnValue
     Stop-FunctionMeasurement -FunctionName 'New-DisableEnableButton'
     return $ReturnValue
-} # function New-DisableEnableButton
+} # END function New-DisableEnableButton
 
 function New-DeleteButton {
     param(
@@ -9582,11 +9580,11 @@ function New-DeleteButton {
         -Header $Header `
         -Icon $DeleteButtonIcon `
         -ToolTip $ToolTip `
-        -OnClick { param($s, $e) Invoke-DeleteButtonClick $s $e } `
+        -OnClick { param($Sender, $EventArgs) Invoke-DeleteButtonClick $Sender $EventArgs } `
         -IsLockable
     Stop-FunctionMeasurement -FunctionName 'New-DeleteButton'
     return $ReturnValue
-} # function New-DeleteButton
+} # END function New-DeleteButton
 
 function New-SearchButton {
     param(
@@ -9602,15 +9600,15 @@ function New-SearchButton {
         -Icon $Icon `
         -ToolTip $SearchButtonToolTip `
         -ShowOnDisabled `
-        -OnClick { param($s, $e) Invoke-SearchButtonClick $s $e } `
+        -OnClick { param($Sender, $EventArgs) Invoke-SearchButtonClick $Sender $EventArgs } `
         -OnToolTipOpening {
-        param($s, $e)
-        $s.ToolTip = Get-SearchButtonToolTip -Button $s
+        param($Sender, $EventArgs)
+        $Sender.ToolTip = Get-SearchButtonToolTip -Button $Sender
     }
     $ReturnValue.IsEnabled = $IsEnabled
     Stop-FunctionMeasurement -FunctionName 'New-SearchButton'
     return $ReturnValue
-} # function New-SearchButton
+} # END function New-SearchButton
 
 function New-LockButton {
     param($ActionFrom)
@@ -9620,14 +9618,14 @@ function New-LockButton {
         -Header $LockUnlockButtonHeaderUnlocked `
         -Icon $LockUnlockButtonIconUnlocked `
         -ToolTip $LockUnlockButtonToolTipUnlocked `
-        -OnClick { param($s, $e) Invoke-LockUnlockButtonClick $s $e } `
+        -OnClick { param($Sender, $EventArgs) Invoke-LockUnlockButtonClick $Sender $EventArgs } `
         -OnToolTipOpening {
-        param($s, $e)
-        $s.ToolTip = Get-LockUnlockButtonToolTip -Button $s
+        param($Sender, $EventArgs)
+        $Sender.ToolTip = Get-LockUnlockButtonToolTip -Button $Sender
     }
     Stop-FunctionMeasurement -FunctionName 'New-LockButton'
     return $ReturnValue
-} # function New-LockButton
+} # END function New-LockButton
 
 function Add-LockableButtonToolTip {
     param(
@@ -9638,11 +9636,11 @@ function Add-LockableButtonToolTip {
     [System.Windows.Controls.ToolTipService]::SetShowOnDisabled($Button, $true)
     $BaseToolTip = $ToolTip
     $Button.Add_ToolTipOpening(({
-                param($s, $e)
-                $s.ToolTip = Get-LockableToolTip -Button $s -ToolTip $BaseToolTip
+                param($Sender, $EventArgs)
+                $Sender.ToolTip = Get-LockableToolTip -Button $Sender -ToolTip $BaseToolTip
             }).GetNewClosure())
     Stop-FunctionMeasurement -FunctionName "Add-LockableButtonToolTip"
-} # function Add-LockableButtonToolTip
+} # END function Add-LockableButtonToolTip
 
 function Get-LockableToolTip {
     param(
@@ -9669,7 +9667,7 @@ function Get-LockableToolTip {
     }
     Stop-FunctionMeasurement -FunctionName "Get-LockableToolTip"
     return "$ToolTip`n$LockedButtonToolTip"
-} # function Get-LockableToolTip
+} # END function Get-LockableToolTip
 
 function Get-DisableEnableButtonToolTip {
     param([Parameter(Mandatory)]$Button)
@@ -9696,7 +9694,7 @@ function Get-DisableEnableButtonToolTip {
     if ($IsDisabled) { return $DisableEnableButtonToolTipDisabled }
     Stop-FunctionMeasurement -FunctionName "Get-DisableEnableButtonToolTip"
     return $DisableEnableButtonToolTipEnabled
-} # function Get-DisableEnableButtonToolTip
+} # END function Get-DisableEnableButtonToolTip
 
 function Get-LockUnlockButtonToolTip {
     param([Parameter(Mandatory)]$Button)
@@ -9713,7 +9711,7 @@ function Get-LockUnlockButtonToolTip {
     if ($IsArrayItemWrapper) { return $LockUnlockButtonItemToolTipUnlocked }
     Stop-FunctionMeasurement -FunctionName "Get-LockUnlockButtonToolTip"
     return $LockUnlockButtonToolTipUnlocked
-} # function Get-LockUnlockButtonToolTip
+} # END function Get-LockUnlockButtonToolTip
 
 function Get-SearchButtonToolTip {
     param([Parameter(Mandatory)]$Button)
@@ -9722,7 +9720,7 @@ function Get-SearchButtonToolTip {
     if ($null -eq $Button.Icon) { return $SearchButtonToolTipActive }
     Stop-FunctionMeasurement -FunctionName "Get-SearchButtonToolTip"
     return $SearchButtonToolTip
-} # function Get-SearchButtonToolTip
+} # END function Get-SearchButtonToolTip
 
 function Set-MenuButtonsEnabledState {
     param(
@@ -9739,8 +9737,8 @@ function Set-MenuButtonsEnabledState {
         foreach ($Suffix in $Suffixes) {
             foreach ($Key in $BtnMap.Keys) {
                 if ($Key -like "*_$Suffix" -or $Key -eq $Suffix) {
-                    $Btn = $BtnMap[$Key]
-                    if ($Btn) { $Btn.IsEnabled = $IsEnabled }
+                    $Button = $BtnMap[$Key]
+                    if ($Button) { $Button.IsEnabled = $IsEnabled }
                 }
             }
         }
@@ -9755,7 +9753,7 @@ function Set-MenuButtonsEnabledState {
     }
 
     Stop-FunctionMeasurement -FunctionName 'Set-MenuButtonsEnabledState'
-} # function Set-MenuButtonsEnabledState
+} # END function Set-MenuButtonsEnabledState
 
 function Set-LockableButtonsState {
     param(
@@ -9788,7 +9786,7 @@ function Set-LockableButtonsState {
     }
 
     Stop-FunctionMeasurement -FunctionName 'Set-LockableButtonsState'
-} # function Set-LockableButtonsState
+} # END function Set-LockableButtonsState
 
 function Get-IsLocked {
     param($Object)
@@ -9810,7 +9808,7 @@ function Get-IsLocked {
     $IsLocked = Get-IsElementLockedSelf $Wrapper
     Stop-FunctionMeasurement -FunctionName "Get-IsLocked"
     return [bool]$IsLocked
-} # function Get-IsLocked
+} # END function Get-IsLocked
 
 function Get-WrapperOwnActionButton {
     param(
@@ -9873,7 +9871,7 @@ function Get-WrapperOwnActionButton {
     }
     Stop-FunctionMeasurement -FunctionName "Get-WrapperOwnActionButton"
     return (Resolve-TargetElement $Found)
-} # function Get-WrapperOwnActionButton
+} # END function Get-WrapperOwnActionButton
 
 function Test-WrapperSelfState {
     param(
@@ -9907,7 +9905,7 @@ function Test-WrapperSelfState {
     }
     Stop-FunctionMeasurement -FunctionName "Test-WrapperSelfState"
     return $false
-} # function Test-WrapperSelfState
+} # END function Test-WrapperSelfState
 
 function Get-IsElementLockedSelf {
     param($Element)
@@ -9919,7 +9917,7 @@ function Get-IsElementLockedSelf {
         -ActiveIcon $LockUnlockButtonIconLocked
     Stop-FunctionMeasurement -FunctionName "Get-IsElementLockedSelf"
     return $ReturnValue
-} # function Get-IsElementLockedSelf
+} # END function Get-IsElementLockedSelf
 
 function Get-IsElementDisabledSelf {
     param($Element)
@@ -9932,7 +9930,7 @@ function Get-IsElementDisabledSelf {
         -IsDisableButton
     Stop-FunctionMeasurement -FunctionName "Get-IsElementDisabledSelf"
     return $ReturnValue
-} # function Get-IsElementDisabledSelf
+} # END function Get-IsElementDisabledSelf
 
 function Set-TargetLockedState {
     param(
@@ -9961,7 +9959,7 @@ function Set-TargetLockedState {
     }
 
     Stop-FunctionMeasurement -FunctionName 'Set-TargetLockedState'
-} # function Set-TargetLockedState
+} # END function Set-TargetLockedState
 
 function Get-WrapperMinMaxState {
     param($Element)
@@ -9976,7 +9974,7 @@ function Get-WrapperMinMaxState {
     }
     Stop-FunctionMeasurement -FunctionName "Get-WrapperMinMaxState"
     return ($MinMaxButton.Header -eq $MinMaxButtonMaxedIcon)
-} # function Get-WrapperMinMaxState
+} # END function Get-WrapperMinMaxState
 
 function Set-TargetMinMaxState {
     param(
@@ -9993,7 +9991,7 @@ function Set-TargetMinMaxState {
     Set-ContentSlotCollapseState -ContentSlotElement $ContentSlot -MinMaxButton $MinMaxButton -ContentHeaderBorder $TargetElem -Collapse $IsMinimized
 
     Stop-FunctionMeasurement -FunctionName 'Set-TargetMinMaxState'
-} # function Set-TargetMinMaxState
+} # END function Set-TargetMinMaxState
 
 function Set-TargetDisabledState {
     param(
@@ -10026,14 +10024,14 @@ function Set-TargetDisabledState {
     if ($OwnContent) {
         $OwnContent.IsEnabled = (-not $IsDisabled)
     }
-    $DTP = if ($TargetElem.Tag -is [hashtable] -and $TargetElem.Tag.ContainsKey('CustomDateTimePicker') -and $TargetElem.Tag.CustomDateTimePicker) {
+    $DateTimePicker = if ($TargetElem.Tag -is [hashtable] -and $TargetElem.Tag.ContainsKey('CustomDateTimePicker') -and $TargetElem.Tag.CustomDateTimePicker) {
         $TargetElem.Tag.CustomDateTimePicker
     }
     else {
         Find-ObjectWhere -Object ([ref]$TargetElem) -FindWhere { $_.Name -eq $CustomDateTimePickerName } -DepthMax 2 -FindMax 1
     }
-    if ($DTP) {
-        $DTP.IsEnabled = (-not $IsDisabled)
+    if ($DateTimePicker) {
+        $DateTimePicker.IsEnabled = (-not $IsDisabled)
     }
 
     if (-not $SkipParentSync) {
@@ -10042,7 +10040,7 @@ function Set-TargetDisabledState {
         if ($ParentBorder) {
             $ParentSlot = Get-WrapperContentSlot -Wrapper $ParentBorder
             if ($ParentSlot) {
-                Sync-ArraySlotState -ContentSlot $ParentSlot -ContainerWrapper $ParentBorder
+                Synchronize-ArraySlotState -ContentSlot $ParentSlot -ContainerWrapper $ParentBorder
             }
         }
     }
@@ -10052,7 +10050,7 @@ function Set-TargetDisabledState {
     }
 
     Stop-FunctionMeasurement -FunctionName 'Set-TargetDisabledState'
-} # function Set-TargetDisabledState
+} # END function Set-TargetDisabledState
 
 #endregion #3 Button Elements
 
@@ -10075,7 +10073,7 @@ function Get-TypeConstructors {
     if ($script:TypeConstructorsCache.ContainsKey($TypeName)) {
         return $script:TypeConstructorsCache[$TypeName]
     }
-    $i = 0
+    $ConstructorIndex = 0
     try {
         $Constructors = $ResolvedType.GetConstructors()
         $Results = [System.Collections.ArrayList]@()
@@ -10085,11 +10083,11 @@ function Get-TypeConstructors {
         return $null
     }
     :Constructors foreach ($Constructor in $Constructors) {
-        $i ++
+        $ConstructorIndex++
         $Parameters = $Constructor.GetParameters()
         :Parameters foreach ($Parameter in $Parameters) {
             [void]$Results.Add([PSCustomObject]@{
-                    Constructor  = $i
+                    Constructor  = $ConstructorIndex
                     Name         = $Parameter.Name
                     Type         = $Parameter.ParameterType.FullName
                     DefaultValue = $Parameter.DefaultValue
@@ -10102,7 +10100,7 @@ function Get-TypeConstructors {
     $script:TypeConstructorsCache[$TypeName] = @($Results)
     Stop-FunctionMeasurement -FunctionName "Get-TypeConstructors"
     return @($Results)
-} # function Get-TypeConstructors
+} # END function Get-TypeConstructors
 
 #endregion #0 Functions
 
@@ -10140,8 +10138,8 @@ Add-BaseStackPanelChild -StackPanel ([ref]$BaseWindow.Content.Content) -Child ([
 )
 
 $BaseWindow.Add_KeyDown({
-        param($s, $e)
-        if ($e.Key -eq 'F' -and [System.Windows.Input.Keyboard]::Modifiers -match 'Control') {
+        param($Sender, $EventArgs)
+        if ($EventArgs.Key -eq 'F' -and [System.Windows.Input.Keyboard]::Modifiers -match 'Control') {
             $Focused = [System.Windows.Input.FocusManager]::GetFocusedElement($BaseWindow)
             $TargetButton = $null
             if ($Focused) {
@@ -10162,10 +10160,10 @@ $BaseWindow.Add_KeyDown({
             }
             if ($TargetButton -and $TargetButton.IsEnabled) {
                 $TargetButton.RaiseEvent((New-Object System.Windows.RoutedEventArgs([System.Windows.Controls.MenuItem]::ClickEvent)))
-                $e.Handled = $true
+                $EventArgs.Handled = $true
             }
         }
-        if ($e.Key -eq 'P' -and [System.Windows.Input.Keyboard]::Modifiers -match 'Control' -and [System.Windows.Input.Keyboard]::Modifiers -match 'Shift') {
+        if ($EventArgs.Key -eq 'P' -and [System.Windows.Input.Keyboard]::Modifiers -match 'Control' -and [System.Windows.Input.Keyboard]::Modifiers -match 'Shift') {
             Write-Host "`n============================================================" -ForegroundColor Cyan
             Write-Host "Function Measurement Summary" -ForegroundColor Cyan
             Write-Host "============================================================" -ForegroundColor Cyan
@@ -10175,12 +10173,12 @@ $BaseWindow.Add_KeyDown({
             if ($SummaryData) {
                 $SummaryData | Out-GridView -Title 'Function Measurement Summary'
             }
-            $e.Handled = $true
+            $EventArgs.Handled = $true
         }
     })
 
 $BaseWindow.Add_Closing({
-        param($s, $e)
+        param($Sender, $EventArgs)
 
         # 1. Check for any active QuickSets in the window
         $ActiveWrappers = Get-ActiveQuickSetWrappers -Window $BaseWindow
@@ -10196,12 +10194,12 @@ $BaseWindow.Add_Closing({
                     if ($PromptResult -eq 'Save') {
                         $SaveSuccess = Save-QuickSetFile -Wrapper $Wrapper -QuickSetName $ActiveName
                         if (-not $SaveSuccess) {
-                            $e.Cancel = $true
+                            $EventArgs.Cancel = $true
                             return
                         }
                     }
                     elseif ($PromptResult -eq 'Cancel') {
-                        $e.Cancel = $true
+                        $EventArgs.Cancel = $true
                         return
                     }
                 }
@@ -10232,18 +10230,18 @@ $BaseWindow.Add_Closing({
                     -TypeDir $TypeDir
 
                 if (-not $Target) {
-                    $e.Cancel = $true
+                    $EventArgs.Cancel = $true
                     return
                 }
 
                 $SaveSuccess = Save-QuickSetFile -Wrapper $RootWrapper -QuickSetName $Target.Name
                 if (-not $SaveSuccess) {
-                    $e.Cancel = $true
+                    $EventArgs.Cancel = $true
                     return
                 }
             }
             elseif ($PromptResult -eq 'Cancel') {
-                $e.Cancel = $true
+                $EventArgs.Cancel = $true
                 return
             }
         }
