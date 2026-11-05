@@ -1,4 +1,4 @@
-<# PoshToUI
+﻿<# PoshToUI
     Project:
         - Dynamic PowerShell Object Viewer
         - UI is created using PowerShell
@@ -7,7 +7,7 @@
         - Tag property should be used to store information that is used often or later.
 
     To Do
-        5. Consolidations then testing
+        5. 
         6. Array - AsBlock (Delimiter*) - * Default is Comma; NewLine is always an additional delimiter (NewLine explanation in ToolTip); When AsBlock is clicked it changes to 'Default' and vice versa
         7. Dropdown - Sort, Search, Filter
         8. Construct Button - Indicators
@@ -1527,10 +1527,10 @@ function New-ContentElement {
     }
 
     $Element = switch ($ControlType) {
-        'TextBox'     { New-BaseTextBox $Parameters }
+        'TextBox' { New-BaseTextBox $Parameters }
         'PasswordBox' { New-BasePasswordBox $Parameters }
         'RichTextBox' { New-BaseRichTextBox $Parameters }
-        'ComboBox'    { New-BaseComboBox $Parameters }
+        'ComboBox' { New-BaseComboBox $Parameters }
     }
 
     Stop-FunctionMeasurement -FunctionName "New-ContentElement"
@@ -3226,7 +3226,7 @@ function New-ContentHeader {
         BorderBrush     = 'Black'
         Background      = $ColorSequence[$Depth % $ColorSequence.Count]
     }
-    $ContentHeaderBorder.Tag = New-WrapperTag -Type $Type -ArrayItem $ArrayItemHeader -OriginalTitle (if ($ArrayItemHeader) { $Title } else { $null })
+    $ContentHeaderBorder.Tag = New-WrapperTag -Type $Type -ArrayItem $ArrayItemHeader -OriginalTitle $(if ($ArrayItemHeader) { $Title } else { $null })
 
     $ContentHeaderBorderStack = New-BaseStackPanel @{
         Name        = $ContentHeaderBorderStackName
@@ -8266,7 +8266,7 @@ function New-ActionMenuItem {
         $Icon,
         $ToolTip,
         $Tag,
-        [Parameter(Mandatory)][scriptblock]$OnClick,
+        [scriptblock]$OnClick,
         [switch]$IsLockable,
         [switch]$ShowOnDisabled,
         [scriptblock]$OnToolTipOpening
@@ -8289,7 +8289,9 @@ function New-ActionMenuItem {
     if ($ShowOnDisabled) {
         [System.Windows.Controls.ToolTipService]::SetShowOnDisabled($MenuItem, $true)
     }
-    $MenuItem.Add_Click($OnClick)
+    if ($null -ne $OnClick) {
+        $MenuItem.Add_Click($OnClick)
+    }
     if ($IsLockable) {
         Add-LockableButtonToolTip -Button $MenuItem -ToolTip $ToolTip
     }
