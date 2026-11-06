@@ -162,6 +162,10 @@ $PresetActiveHighlightColor = '#A29BFE'
 [string]$KeyBindingConflictDialogTitle = 'Keyboard Shortcut Conflict'
 [string]$KeyBindingConflictDialogMessageFormat = "The following keyboard shortcut conflict was detected:`n{0}"
 
+# Key Binding Configuration Property Names
+[string]$ConfigurationPropertyKeyBindings = 'KeyBindings'
+[string]$ConfigurationPropertyUnboundPlaceholder = 'UnboundPlaceholder'
+
 # Keyboard Shortcut Unbound Placeholder
 [string]$KeyboardShortcutUnboundPlaceholder = '[Unbound]'
 
@@ -942,12 +946,25 @@ function Get-MenuActionKeyBindingsConfiguration {
         [string]$ConfigurationFilePath = $RandomValuesConfigurationFilePath
     )
     Start-FunctionMeasurement -FunctionName 'Get-MenuActionKeyBindingsConfiguration'
+    $EffectiveKeyBindingsPropertyName = if (-not [string]::IsNullOrWhiteSpace($ConfigurationPropertyKeyBindings)) { $ConfigurationPropertyKeyBindings } else { 'KeyBindings' }
+    $EffectivePlaceholderPropertyName = if (-not [string]::IsNullOrWhiteSpace($ConfigurationPropertyUnboundPlaceholder)) { $ConfigurationPropertyUnboundPlaceholder } else { 'UnboundPlaceholder' }
+    $ResolveDisplayText = {
+        param([string]$KeySequence)
+        if (-not [string]::IsNullOrWhiteSpace($KeySequence)) { return $KeySequence }
+        if (-not [string]::IsNullOrWhiteSpace($script:KeyboardShortcutUnboundPlaceholder)) { return $script:KeyboardShortcutUnboundPlaceholder }
+        if (-not [string]::IsNullOrWhiteSpace($KeyboardShortcutUnboundPlaceholder)) { return $KeyboardShortcutUnboundPlaceholder }
+        return '[Unbound]'
+    }
+
     if ($ConfigurationFilePath -and (Test-Path -LiteralPath $ConfigurationFilePath)) {
         try {
             $FileContent = Get-Content -LiteralPath $ConfigurationFilePath -Raw -ErrorAction Stop
             $Parsed = ConvertFrom-Json -InputObject $FileContent -ErrorAction Stop
-            if ($Parsed.PSObject.Properties['KeyBindings'] -and $Parsed.KeyBindings) {
-                foreach ($Property in $Parsed.KeyBindings.PSObject.Properties) {
+            if ($Parsed.PSObject.Properties[$EffectivePlaceholderPropertyName] -and -not [string]::IsNullOrWhiteSpace($Parsed.$EffectivePlaceholderPropertyName)) {
+                $script:KeyboardShortcutUnboundPlaceholder = [string]$Parsed.$EffectivePlaceholderPropertyName
+            }
+            if ($Parsed.PSObject.Properties[$EffectiveKeyBindingsPropertyName] -and $Parsed.$EffectiveKeyBindingsPropertyName) {
+                foreach ($Property in $Parsed.$EffectiveKeyBindingsPropertyName.PSObject.Properties) {
                     if ($MenuActionKeyBindings.ContainsKey($Property.Name)) {
                         $PropertyValue = [string]$Property.Value
                         if ($Property.Name -eq 'QuickSetRefresh' -and $PropertyValue -eq 'F5') {
@@ -956,25 +973,25 @@ function Get-MenuActionKeyBindingsConfiguration {
                         $MenuActionKeyBindings[$Property.Name] = $PropertyValue
                     }
                 }
-                $script:KeyboardShortcutSearchText = & $ResolveKeyboardShortcutDisplayText $MenuActionKeyBindings.Search
-                $script:KeyboardShortcutCloseSearchText = & $ResolveKeyboardShortcutDisplayText $MenuActionKeyBindings.CloseSearch
-                $script:KeyboardShortcutNextMatchText = & $ResolveKeyboardShortcutDisplayText $MenuActionKeyBindings.NextMatch
-                $script:KeyboardShortcutPreviousMatchText = & $ResolveKeyboardShortcutDisplayText $MenuActionKeyBindings.PreviousMatch
-                $script:KeyboardShortcutToggleRegularExpressionText = & $ResolveKeyboardShortcutDisplayText $MenuActionKeyBindings.ToggleRegularExpression
-                $script:KeyboardShortcutAlternateBehaviorText = & $ResolveKeyboardShortcutDisplayText $MenuActionKeyBindings.AlternateBehavior
-                $script:KeyboardShortcutSwapPositionsText = & $ResolveKeyboardShortcutDisplayText $MenuActionKeyBindings.SwapPositions
+                $script:KeyboardShortcutSearchText = & $ResolveDisplayText $MenuActionKeyBindings.Search
+                $script:KeyboardShortcutCloseSearchText = & $ResolveDisplayText $MenuActionKeyBindings.CloseSearch
+                $script:KeyboardShortcutNextMatchText = & $ResolveDisplayText $MenuActionKeyBindings.NextMatch
+                $script:KeyboardShortcutPreviousMatchText = & $ResolveDisplayText $MenuActionKeyBindings.PreviousMatch
+                $script:KeyboardShortcutToggleRegularExpressionText = & $ResolveDisplayText $MenuActionKeyBindings.ToggleRegularExpression
+                $script:KeyboardShortcutAlternateBehaviorText = & $ResolveDisplayText $MenuActionKeyBindings.AlternateBehavior
+                $script:KeyboardShortcutSwapPositionsText = & $ResolveDisplayText $MenuActionKeyBindings.SwapPositions
                 $script:KeyboardShortcutAlternateBehaviorDisplayText = "$($script:KeyboardShortcutAlternateBehaviorText): Alternate Behavior"
                 $script:KeyboardShortcutSwapPositionsDisplayText = "$($script:KeyboardShortcutSwapPositionsText): Swap positions"
-                $script:KeyboardShortcutCopyText = & $ResolveKeyboardShortcutDisplayText $MenuActionKeyBindings.Copy
-                $script:KeyboardShortcutPasteText = & $ResolveKeyboardShortcutDisplayText $MenuActionKeyBindings.Paste
-                $script:KeyboardShortcutClearText = & $ResolveKeyboardShortcutDisplayText $MenuActionKeyBindings.Clear
-                $script:KeyboardShortcutRandomizeText = & $ResolveKeyboardShortcutDisplayText $MenuActionKeyBindings.Randomize
-                $script:KeyboardShortcutLockText = & $ResolveKeyboardShortcutDisplayText $MenuActionKeyBindings.Lock
-                $script:KeyboardShortcutDisableText = & $ResolveKeyboardShortcutDisplayText $MenuActionKeyBindings.Disable
-                $script:KeyboardShortcutDeleteText = & $ResolveKeyboardShortcutDisplayText $MenuActionKeyBindings.Delete
-                $script:KeyboardShortcutConstructText = & $ResolveKeyboardShortcutDisplayText $MenuActionKeyBindings.Construct
-                $script:KeyboardShortcutQuickSetSaveText = & $ResolveKeyboardShortcutDisplayText $MenuActionKeyBindings.QuickSetSave
-                $script:KeyboardShortcutQuickSetRefreshText = & $ResolveKeyboardShortcutDisplayText $MenuActionKeyBindings.QuickSetRefresh
+                $script:KeyboardShortcutCopyText = & $ResolveDisplayText $MenuActionKeyBindings.Copy
+                $script:KeyboardShortcutPasteText = & $ResolveDisplayText $MenuActionKeyBindings.Paste
+                $script:KeyboardShortcutClearText = & $ResolveDisplayText $MenuActionKeyBindings.Clear
+                $script:KeyboardShortcutRandomizeText = & $ResolveDisplayText $MenuActionKeyBindings.Randomize
+                $script:KeyboardShortcutLockText = & $ResolveDisplayText $MenuActionKeyBindings.Lock
+                $script:KeyboardShortcutDisableText = & $ResolveDisplayText $MenuActionKeyBindings.Disable
+                $script:KeyboardShortcutDeleteText = & $ResolveDisplayText $MenuActionKeyBindings.Delete
+                $script:KeyboardShortcutConstructText = & $ResolveDisplayText $MenuActionKeyBindings.Construct
+                $script:KeyboardShortcutQuickSetSaveText = & $ResolveDisplayText $MenuActionKeyBindings.QuickSetSave
+                $script:KeyboardShortcutQuickSetRefreshText = & $ResolveDisplayText $MenuActionKeyBindings.QuickSetRefresh
             }
         }
         catch {
@@ -992,12 +1009,18 @@ function Save-MenuActionKeyBindingsConfiguration {
         [string]$ConfigurationFilePath = $RandomValuesConfigurationFilePath
     )
     Start-FunctionMeasurement -FunctionName 'Save-MenuActionKeyBindingsConfiguration'
+    $EffectiveKeyBindingsPropertyName = if (-not [string]::IsNullOrWhiteSpace($ConfigurationPropertyKeyBindings)) { $ConfigurationPropertyKeyBindings } else { 'KeyBindings' }
+    $EffectivePlaceholderPropertyName = if (-not [string]::IsNullOrWhiteSpace($ConfigurationPropertyUnboundPlaceholder)) { $ConfigurationPropertyUnboundPlaceholder } else { 'UnboundPlaceholder' }
+    $EffectiveUnboundPlaceholder = if (-not [string]::IsNullOrWhiteSpace($KeyboardShortcutUnboundPlaceholder)) { $KeyboardShortcutUnboundPlaceholder } else { '[Unbound]' }
+
     try {
         $DetectedConflicts = Test-MenuActionKeyBindingConflicts -KeyBindings $KeyBindings
         if ($DetectedConflicts -and $DetectedConflicts.Count -gt 0) {
             $ConflictDescriptions = ($DetectedConflicts | ForEach-Object { $_.WarningMessage }) -join "`n`n"
             $DialogMessage = $KeyBindingConflictDialogMessageFormat -f $ConflictDescriptions
-            [void][System.Windows.MessageBox]::Show($DialogMessage, $KeyBindingConflictDialogTitle, [System.Windows.MessageBoxButton]::OK, [System.Windows.MessageBoxImage]::Warning)
+            if ('System.Windows.MessageBox' -as [type]) {
+                [void][System.Windows.MessageBox]::Show($DialogMessage, $KeyBindingConflictDialogTitle, [System.Windows.MessageBoxButton]::OK, [System.Windows.MessageBoxImage]::Warning)
+            }
         }
         $ConfigurationDirectory = [System.IO.Path]::GetDirectoryName($ConfigurationFilePath)
         if ($ConfigurationDirectory -and (-not (Test-Path -LiteralPath $ConfigurationDirectory))) {
@@ -1018,7 +1041,8 @@ function Save-MenuActionKeyBindingsConfiguration {
             }
         }
 
-        $ExistingConfigurationData['KeyBindings'] = $KeyBindings
+        $ExistingConfigurationData[$EffectiveKeyBindingsPropertyName] = $KeyBindings
+        $ExistingConfigurationData[$EffectivePlaceholderPropertyName] = $EffectiveUnboundPlaceholder
         $SerializedConfigurationContent = ConvertTo-Json -InputObject $ExistingConfigurationData -Depth 4
         [System.IO.File]::WriteAllText($ConfigurationFilePath, $SerializedConfigurationContent)
         Stop-FunctionMeasurement -FunctionName 'Save-MenuActionKeyBindingsConfiguration'
