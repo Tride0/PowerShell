@@ -149,8 +149,18 @@ $PresetActiveHighlightColor = '#A29BFE'
     Delete                  = 'Delete'
     Construct               = 'F5'
     QuickSetSave            = 'Ctrl+S'
-    QuickSetRefresh         = 'F5'
+    QuickSetRefresh         = 'Ctrl+Shift+R'
 }
+
+# Key Binding Validation Exemption Definitions
+[string[]]$KeyBindingExemptActionNames = @(
+    'AlternateBehavior',
+    'SwapPositions'
+)
+
+# Key Binding Validation Dialog Configurations
+[string]$KeyBindingConflictDialogTitle = 'Keyboard Shortcut Conflict'
+[string]$KeyBindingConflictDialogMessageFormat = "The following keyboard shortcut conflict was detected:`n{0}"
 
 # Keyboard Shortcut Display Text
 [string]$KeyboardShortcutSearchText = $MenuActionKeyBindings.Search
@@ -860,6 +870,9 @@ function Test-MenuActionKeyBindingConflicts {
     $DiscoveredConflicts = [System.Collections.Generic.List[object]]::new()
 
     foreach ($ActionName in $KeyBindings.Keys) {
+        if ($KeyBindingExemptActionNames -contains $ActionName) {
+            continue
+        }
         $ShortcutSequence = [string]$KeyBindings[$ActionName]
         if ([string]::IsNullOrWhiteSpace($ShortcutSequence)) { continue }
         $NormalizedShortcut = $ShortcutSequence.Replace(' ', '').ToUpperInvariant()
@@ -913,7 +926,11 @@ function Get-MenuActionKeyBindingsConfiguration {
             if ($Parsed.PSObject.Properties['KeyBindings'] -and $Parsed.KeyBindings) {
                 foreach ($Property in $Parsed.KeyBindings.PSObject.Properties) {
                     if ($MenuActionKeyBindings.ContainsKey($Property.Name)) {
-                        $MenuActionKeyBindings[$Property.Name] = [string]$Property.Value
+                        $PropertyValue = [string]$Property.Value
+                        if ($Property.Name -eq 'QuickSetRefresh' -and $PropertyValue -eq 'F5') {
+                            $PropertyValue = 'Ctrl+Shift+R'
+                        }
+                        $MenuActionKeyBindings[$Property.Name] = $PropertyValue
                     }
                 }
                 $script:KeyboardShortcutSearchText = $MenuActionKeyBindings.Search
@@ -927,7 +944,6 @@ function Get-MenuActionKeyBindingsConfiguration {
             # Continue with defaults if configuration reading encounters an exception
         }
     }
-    Test-MenuActionKeyBindingConflicts -KeyBindings $MenuActionKeyBindings | Out-Null
     Stop-FunctionMeasurement -FunctionName 'Get-MenuActionKeyBindingsConfiguration'
     return $MenuActionKeyBindings
 } # END function Get-MenuActionKeyBindingsConfiguration
@@ -940,7 +956,12 @@ function Save-MenuActionKeyBindingsConfiguration {
     )
     Start-FunctionMeasurement -FunctionName 'Save-MenuActionKeyBindingsConfiguration'
     try {
-        Test-MenuActionKeyBindingConflicts -KeyBindings $KeyBindings | Out-Null
+        $DetectedConflicts = Test-MenuActionKeyBindingConflicts -KeyBindings $KeyBindings
+        if ($DetectedConflicts -and $DetectedConflicts.Count -gt 0) {
+            $ConflictDescriptions = ($DetectedConflicts | ForEach-Object { $_.WarningMessage }) -join "`n`n"
+            $DialogMessage = $KeyBindingConflictDialogMessageFormat -f $ConflictDescriptions
+            [void][System.Windows.MessageBox]::Show($DialogMessage, $KeyBindingConflictDialogTitle, [System.Windows.MessageBoxButton]::OK, [System.Windows.MessageBoxImage]::Warning)
+        }
         $ConfigurationDirectory = [System.IO.Path]::GetDirectoryName($ConfigurationFilePath)
         if ($ConfigurationDirectory -and (-not (Test-Path -LiteralPath $ConfigurationDirectory))) {
             [void][System.IO.Directory]::CreateDirectory($ConfigurationDirectory)
@@ -961,8 +982,8 @@ function Save-MenuActionKeyBindingsConfiguration {
         }
 
         $ExistingConfigurationData['KeyBindings'] = $KeyBindings
-        $JsonOutput = ConvertTo-Json -InputObject $ExistingConfigurationData -Depth 4
-        [System.IO.File]::WriteAllText($ConfigurationFilePath, $JsonOutput)
+        $SerializedConfigurationContent = ConvertTo-Json -InputObject $ExistingConfigurationData -Depth 4
+        [System.IO.File]::WriteAllText($ConfigurationFilePath, $SerializedConfigurationContent)
         Stop-FunctionMeasurement -FunctionName 'Save-MenuActionKeyBindingsConfiguration'
         return $true
     }
