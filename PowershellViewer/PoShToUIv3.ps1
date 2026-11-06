@@ -838,6 +838,78 @@ function Resolve-QuickSetWrapper {
     return $Target
 } # END function Resolve-QuickSetWrapper
 
+function Get-MenuActionKeyBindingsConfiguration {
+    [CmdletBinding()]
+    param(
+        [string]$ConfigurationFilePath = $RandomValuesConfigurationFilePath
+    )
+    Start-FunctionMeasurement -FunctionName 'Get-MenuActionKeyBindingsConfiguration'
+    if ($ConfigurationFilePath -and (Test-Path -LiteralPath $ConfigurationFilePath)) {
+        try {
+            $FileContent = Get-Content -LiteralPath $ConfigurationFilePath -Raw -ErrorAction Stop
+            $Parsed = ConvertFrom-Json -InputObject $FileContent -ErrorAction Stop
+            if ($Parsed.PSObject.Properties['KeyBindings'] -and $Parsed.KeyBindings) {
+                foreach ($Property in $Parsed.KeyBindings.PSObject.Properties) {
+                    if ($MenuActionKeyBindings.ContainsKey($Property.Name)) {
+                        $MenuActionKeyBindings[$Property.Name] = [string]$Property.Value
+                    }
+                }
+                $script:KeyboardShortcutSearchText = $MenuActionKeyBindings.Search
+                $script:KeyboardShortcutCloseSearchText = $MenuActionKeyBindings.CloseSearch
+                $script:KeyboardShortcutNextMatchText = $MenuActionKeyBindings.NextMatch
+                $script:KeyboardShortcutPreviousMatchText = $MenuActionKeyBindings.PreviousMatch
+                $script:KeyboardShortcutToggleRegularExpressionText = $MenuActionKeyBindings.ToggleRegularExpression
+            }
+        }
+        catch {
+            # Continue with defaults if configuration reading encounters an exception
+        }
+    }
+    Stop-FunctionMeasurement -FunctionName 'Get-MenuActionKeyBindingsConfiguration'
+    return $MenuActionKeyBindings
+} # END function Get-MenuActionKeyBindingsConfiguration
+
+function Save-MenuActionKeyBindingsConfiguration {
+    [CmdletBinding()]
+    param(
+        [hashtable]$KeyBindings = $MenuActionKeyBindings,
+        [string]$ConfigurationFilePath = $RandomValuesConfigurationFilePath
+    )
+    Start-FunctionMeasurement -FunctionName 'Save-MenuActionKeyBindingsConfiguration'
+    try {
+        $ConfigurationDirectory = [System.IO.Path]::GetDirectoryName($ConfigurationFilePath)
+        if ($ConfigurationDirectory -and (-not (Test-Path -LiteralPath $ConfigurationDirectory))) {
+            [void][System.IO.Directory]::CreateDirectory($ConfigurationDirectory)
+        }
+
+        $ExistingConfigurationData = @{}
+        if (Test-Path -LiteralPath $ConfigurationFilePath) {
+            try {
+                $RawContent = Get-Content -LiteralPath $ConfigurationFilePath -Raw -ErrorAction Stop
+                $ConvertedData = ConvertFrom-Json -InputObject $RawContent -AsHashtable -ErrorAction Stop
+                if ($ConvertedData -is [hashtable]) {
+                    $ExistingConfigurationData = $ConvertedData
+                }
+            }
+            catch {
+                $ExistingConfigurationData = @{}
+            }
+        }
+
+        $ExistingConfigurationData['KeyBindings'] = $KeyBindings
+        $JsonOutput = ConvertTo-Json -InputObject $ExistingConfigurationData -Depth 4
+        [System.IO.File]::WriteAllText($ConfigurationFilePath, $JsonOutput)
+        Stop-FunctionMeasurement -FunctionName 'Save-MenuActionKeyBindingsConfiguration'
+        return $true
+    }
+    catch {
+        Stop-FunctionMeasurement -FunctionName 'Save-MenuActionKeyBindingsConfiguration'
+        return $false
+    }
+} # END function Save-MenuActionKeyBindingsConfiguration
+
+Get-MenuActionKeyBindingsConfiguration | Out-Null
+
 #endregion #0 PowerShell Helper Functions
 
 
