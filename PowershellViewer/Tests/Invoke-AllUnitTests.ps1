@@ -44,27 +44,50 @@ function Invoke-AllUnitTests {
         $TotalSuitesExecuted = 0
         $FailedSuitesCount = 0
 
-        # Step 1: Run compliance audit on primary script
-        $TargetScriptPath = [System.IO.Path]::GetFullPath([System.IO.Path]::Combine($ScriptDirectoryPath, $GlobalTargetScriptRelativePath))
-        $TotalSuitesExecuted++
+        # Step 1: Run compliance audit exclusively on staged PowerShell script files
+        $GitRepositoryRoot = (git rev-parse --show-toplevel 2>$null)
+        $StagedScriptFiles = @()
+        if (-not [string]::IsNullOrWhiteSpace($GitRepositoryRoot) -and (Test-Path -LiteralPath $GitRepositoryRoot)) {
+            $DiscoveredStagedNames = git diff --cached --name-only --diff-filter=ACM "*.ps1" 2>$null
+            if ($DiscoveredStagedNames) {
+                foreach ($RelativeStagedName in $DiscoveredStagedNames) {
+                    $ResolvedStagedPath = [System.IO.Path]::GetFullPath([System.IO.Path]::Combine($GitRepositoryRoot, $RelativeStagedName))
+                    if (Test-Path -LiteralPath $ResolvedStagedPath) {
+                        $StagedScriptFiles += $ResolvedStagedPath
+                    }
+                }
+            }
+        }
+
+        # Fall back to primary script if run manually outside a Git staging context
+        if ($StagedScriptFiles.Count -eq 0) {
+            $TargetScriptPath = [System.IO.Path]::GetFullPath([System.IO.Path]::Combine($ScriptDirectoryPath, $GlobalTargetScriptRelativePath))
+            if (Test-Path -LiteralPath $TargetScriptPath) {
+                $StagedScriptFiles += $TargetScriptPath
+            }
+        }
 
         if (Test-Path -LiteralPath $GlobalComplianceAuditScriptPath) {
             . $GlobalComplianceAuditScriptPath
-            $AuditResults = Invoke-ScriptGeminiFullAudit -TargetFilePath $TargetScriptPath
-            $HasAbbreviationFailure = $false
-            foreach ($ResultLine in $AuditResults) {
-                if ($ResultLine -match 'abbreviation appears|\d+ functions lack') {
-                    $HasAbbreviationFailure = $true
-                    break
+            foreach ($ScriptFileToAudit in $StagedScriptFiles) {
+                $TotalSuitesExecuted++
+                $AuditResults = Invoke-ScriptGeminiFullAudit -TargetFilePath $ScriptFileToAudit
+                $HasAbbreviationViolation = $false
+                foreach ($ResultLine in $AuditResults) {
+                    if ($ResultLine -match 'abbreviation appears|\d+ functions lack') {
+                        $HasAbbreviationViolation = $true
+                        break
+                    }
                 }
-            }
 
-            if (-not $HasAbbreviationFailure) {
-                $OutputLines.Add($GlobalIndentationWhitespace + $GlobalItemBulletMarker + 'Specification compliance audit passed successfully')
-            }
-            else {
-                $FailedSuitesCount++
-                $OutputLines.Add($GlobalIndentationWhitespace + $GlobalItemBulletMarker + 'Specification compliance audit reported violations')
+                $AuditedBaseName = [System.IO.Path]::GetFileName($ScriptFileToAudit)
+                if (-not $HasAbbreviationViolation) {
+                    $OutputLines.Add($GlobalIndentationWhitespace + $GlobalItemBulletMarker + $AuditedBaseName + ' specification compliance verified')
+                }
+                else {
+                    $FailedSuitesCount++
+                    $OutputLines.Add($GlobalIndentationWhitespace + $GlobalItemBulletMarker + $AuditedBaseName + ' specification compliance reported violations')
+                }
             }
         }
 

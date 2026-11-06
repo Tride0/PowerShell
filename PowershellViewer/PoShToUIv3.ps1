@@ -838,6 +838,41 @@ function Resolve-QuickSetWrapper {
     return $Target
 } # END function Resolve-QuickSetWrapper
 
+function Test-MenuActionKeyBindingConflicts {
+    [CmdletBinding()]
+    param(
+        [hashtable]$KeyBindings = $MenuActionKeyBindings
+    )
+    Start-FunctionMeasurement -FunctionName 'Test-MenuActionKeyBindingConflicts'
+    $GroupedShortcuts = @{}
+    foreach ($ActionName in $KeyBindings.Keys) {
+        $ShortcutSequence = [string]$KeyBindings[$ActionName]
+        if ([string]::IsNullOrWhiteSpace($ShortcutSequence)) { continue }
+        $NormalizedShortcut = $ShortcutSequence.Trim().ToUpperInvariant()
+        if (-not $GroupedShortcuts.ContainsKey($NormalizedShortcut)) {
+            $GroupedShortcuts[$NormalizedShortcut] = [System.Collections.ArrayList]@()
+        }
+        [void]$GroupedShortcuts[$NormalizedShortcut].Add($ActionName)
+    }
+
+    $DiscoveredConflicts = [System.Collections.Generic.List[object]]::new()
+    foreach ($ShortcutKey in $GroupedShortcuts.Keys) {
+        $AssociatedActions = $GroupedShortcuts[$ShortcutKey]
+        if ($AssociatedActions.Count -gt 1) {
+            $ActionListString = $AssociatedActions -join ', '
+            $WarningMessage = "Key binding collision detected: Shortcut key '$ShortcutKey' is mapped to multiple actions: $ActionListString"
+            Write-Warning -Message $WarningMessage
+            $DiscoveredConflicts.Add([PSCustomObject]@{
+                ShortcutKey       = $ShortcutKey
+                AssociatedActions = $AssociatedActions
+                WarningMessage    = $WarningMessage
+            })
+        }
+    }
+    Stop-FunctionMeasurement -FunctionName 'Test-MenuActionKeyBindingConflicts'
+    return $DiscoveredConflicts
+} # END function Test-MenuActionKeyBindingConflicts
+
 function Get-MenuActionKeyBindingsConfiguration {
     [CmdletBinding()]
     param(
@@ -865,6 +900,7 @@ function Get-MenuActionKeyBindingsConfiguration {
             # Continue with defaults if configuration reading encounters an exception
         }
     }
+    Test-MenuActionKeyBindingConflicts -KeyBindings $MenuActionKeyBindings | Out-Null
     Stop-FunctionMeasurement -FunctionName 'Get-MenuActionKeyBindingsConfiguration'
     return $MenuActionKeyBindings
 } # END function Get-MenuActionKeyBindingsConfiguration
@@ -877,6 +913,7 @@ function Save-MenuActionKeyBindingsConfiguration {
     )
     Start-FunctionMeasurement -FunctionName 'Save-MenuActionKeyBindingsConfiguration'
     try {
+        Test-MenuActionKeyBindingConflicts -KeyBindings $KeyBindings | Out-Null
         $ConfigurationDirectory = [System.IO.Path]::GetDirectoryName($ConfigurationFilePath)
         if ($ConfigurationDirectory -and (-not (Test-Path -LiteralPath $ConfigurationDirectory))) {
             [void][System.IO.Directory]::CreateDirectory($ConfigurationDirectory)

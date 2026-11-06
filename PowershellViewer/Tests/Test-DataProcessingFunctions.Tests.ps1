@@ -23,6 +23,7 @@ $GlobalTargetFunctionNames = @(
     "Get-ObjectPropertyCaseInsensitive",
     "Format-CommaSeparatedValuesCellValue",
     "New-WrapperTag",
+    "Test-MenuActionKeyBindingConflicts",
     "Get-MenuActionKeyBindingsConfiguration",
     "Save-MenuActionKeyBindingsConfiguration"
 )
@@ -220,6 +221,23 @@ function Invoke-DataProcessingFunctionTests {
             Remove-Item -LiteralPath $TemporaryConfigurationPath -Force -ErrorAction SilentlyContinue
         }
 
+        # Test 9: Test-MenuActionKeyBindingConflicts collision detection
+        $TotalTestCount++
+        $CollidingKeyBindings = @{
+            Search    = 'Ctrl+F'
+            Construct = 'Ctrl+F'
+            Clear     = 'Ctrl+Delete'
+        }
+        $DiscoveredConflicts = Test-MenuActionKeyBindingConflicts -KeyBindings $CollidingKeyBindings -WarningAction SilentlyContinue
+        if ($DiscoveredConflicts.Count -eq 1 -and $DiscoveredConflicts[0].AssociatedActions.Count -eq 2) {
+            $PassedTestCount++
+            $OutputLines.Add($GlobalIndentationWhitespace + $GlobalItemBulletMarker + 'Key binding collision detection verified successfully')
+        }
+        else {
+            $FailedTestCount++
+            $OutputLines.Add($GlobalIndentationWhitespace + $GlobalItemBulletMarker + 'Key binding collision detection verification failed')
+        }
+
         $OutputLines.Add($GlobalCategoryBulletMarker + $GlobalCategoryExecutionSummaryTitle)
         $OutputLines.Add($GlobalIndentationWhitespace + $GlobalItemBulletMarker + $PassedTestCount + ' of ' + $TotalTestCount + ' unit tests passed')
 
@@ -228,3 +246,4 @@ function Invoke-DataProcessingFunctionTests {
 } # END function Invoke-DataProcessingFunctionTests
 
 #endregion #2 Execution Functions
+
