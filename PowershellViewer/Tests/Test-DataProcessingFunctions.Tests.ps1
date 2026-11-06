@@ -221,17 +221,18 @@ function Invoke-DataProcessingFunctionTests {
             Remove-Item -LiteralPath $TemporaryConfigurationPath -Force -ErrorAction SilentlyContinue
         }
 
-        # Test 9: Test-MenuActionKeyBindingConflicts collision detection
+        # Test 9: Test-MenuActionKeyBindingConflicts collision detection and alias normalization
         $TotalTestCount++
         $CollidingKeyBindings = @{
             Search    = 'Ctrl+F'
-            Construct = 'Ctrl+F'
-            Clear     = 'Ctrl+Delete'
+            Construct = 'Control+F'
+            Clear     = 'Ctrl+Add'
+            Delete    = 'Ctrl+Plus'
         }
         $DiscoveredConflicts = Test-MenuActionKeyBindingConflicts -KeyBindings $CollidingKeyBindings -WarningAction SilentlyContinue
-        if ($DiscoveredConflicts.Count -eq 1 -and $DiscoveredConflicts[0].AssociatedActions.Count -eq 2) {
+        if ($DiscoveredConflicts.Count -eq 2) {
             $PassedTestCount++
-            $OutputLines.Add($GlobalIndentationWhitespace + $GlobalItemBulletMarker + 'Key binding collision detection verified successfully')
+            $OutputLines.Add($GlobalIndentationWhitespace + $GlobalItemBulletMarker + 'Key binding collision detection and alias normalization verified')
         }
         else {
             $FailedTestCount++

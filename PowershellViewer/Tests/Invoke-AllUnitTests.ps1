@@ -24,7 +24,12 @@ $GlobalCategoryBulletMarker = '* '
 
 $GlobalExitCodeSuccess = 0
 $GlobalExitCodeFailure = 1
-$GlobalLogFileName = "TestExecutionHistory.log"
+
+$GlobalMaximumSuiteExecutionTimeoutSeconds = 30
+$GlobalLogsDirectoryName = "Logs"
+$GlobalLogFilePrefix = "TestRun_"
+$GlobalLogFileExtension = ".log"
+$GlobalLogRetentionDays = 30
 #endregion #1 Script Configuration Variables
 
 #region #2 Execution Functions
@@ -106,22 +111,38 @@ function Invoke-AllUnitTests {
                 }, $true) | Select-Object -First 1
 
                 if ($SuiteFunctionDefinition) {
-                    . $SuitePath
-                    $SuiteOutput = & $SuiteFunctionDefinition.Name
-                    $SuitePassed = $true
-                    foreach ($OutputEntry in $SuiteOutput) {
-                        if ($OutputEntry -match 'failed') {
-                            $SuitePassed = $false
-                            break
-                        }
-                    }
+                    $ExecutionScriptBlock = [scriptblock]::Create(". '$SuitePath'; & '$($SuiteFunctionDefinition.Name)'")
+                    $PowerShellInstance = [System.Management.Automation.PowerShell]::Create()
+                    [void]$PowerShellInstance.AddScript($ExecutionScriptBlock)
+                    $AsyncResult = $PowerShellInstance.BeginInvoke()
 
-                    if ($SuitePassed) {
-                        $OutputLines.Add($GlobalIndentationWhitespace + $GlobalItemBulletMarker + $SuiteFile.BaseName + ' passed all tests')
+                    $TimeoutMilliseconds = $GlobalMaximumSuiteExecutionTimeoutSeconds * 1000
+                    $CompletedInTime = $AsyncResult.AsyncWaitHandle.WaitOne($TimeoutMilliseconds)
+
+                    if (-not $CompletedInTime) {
+                        $PowerShellInstance.Stop()
+                        $PowerShellInstance.Dispose()
+                        $FailedSuitesCount++
+                        $OutputLines.Add($GlobalIndentationWhitespace + $GlobalItemBulletMarker + $SuiteFile.BaseName + ' exceeded timeout limit of 30 seconds')
                     }
                     else {
-                        $FailedSuitesCount++
-                        $OutputLines.Add($GlobalIndentationWhitespace + $GlobalItemBulletMarker + $SuiteFile.BaseName + ' reported test failures')
+                        $SuiteOutput = $PowerShellInstance.EndInvoke($AsyncResult)
+                        $PowerShellInstance.Dispose()
+                        $SuitePassed = $true
+                        foreach ($OutputEntry in $SuiteOutput) {
+                            if ([string]$OutputEntry -match 'failed') {
+                                $SuitePassed = $false
+                                break
+                            }
+                        }
+
+                        if ($SuitePassed) {
+                            $OutputLines.Add($GlobalIndentationWhitespace + $GlobalItemBulletMarker + $SuiteFile.BaseName + ' passed all tests')
+                        }
+                        else {
+                            $FailedSuitesCount++
+                            $OutputLines.Add($GlobalIndentationWhitespace + $GlobalItemBulletMarker + $SuiteFile.BaseName + ' reported test failures')
+                        }
                     }
                 }
                 else {
@@ -144,12 +165,24 @@ function Invoke-AllUnitTests {
             $Host.SetShouldExit($GlobalExitCodeFailure)
         }
 
-        $LogFilePath = [System.IO.Path]::Combine($ScriptDirectoryPath, $GlobalLogFileName)
-        $StatusText = if ($FailedSuitesCount -eq 0) { "PASSED" } else { "FAILED" }
-        $TimestampString = [DateTime]::UtcNow.ToString('yyyy-MM-dd HH:mm:ss')
-        $LogEntry = "[$TimestampString UTC] Status: $StatusText | Total Stages: $TotalSuitesExecuted | Failed: $FailedSuitesCount"
+        # Ensure per-run log directory exists and purge logs older than retention threshold
+        $LogsDirectoryPath = [System.IO.Path]::Combine($ScriptDirectoryPath, $GlobalLogsDirectoryName)
+        if (-not (Test-Path -LiteralPath $LogsDirectoryPath)) {
+            [void][System.IO.Directory]::CreateDirectory($LogsDirectoryPath)
+        }
+
+        $ThresholdDate = (Get-Date).AddDays(-$GlobalLogRetentionDays)
+        $ExpiredLogFiles = Get-ChildItem -Path $LogsDirectoryPath -Filter "*$GlobalLogFileExtension" -ErrorAction SilentlyContinue | Where-Object { $_.LastWriteTime -lt $ThresholdDate }
+        foreach ($ExpiredFile in $ExpiredLogFiles) {
+            Remove-Item -LiteralPath $ExpiredFile.FullName -Force -ErrorAction SilentlyContinue
+        }
+
+        # Write dedicated per-run log file
+        $TimestampString = [DateTime]::UtcNow.ToString('yyyyMMdd_HHmmss')
+        $LogFileName = $GlobalLogFilePrefix + $TimestampString + $GlobalLogFileExtension
+        $LogFilePath = [System.IO.Path]::Combine($LogsDirectoryPath, $LogFileName)
         try {
-            [System.IO.File]::AppendAllText($LogFilePath, $LogEntry + [System.Environment]::NewLine)
+            [System.IO.File]::WriteAllLines($LogFilePath, $OutputLines)
         }
         catch {
             # Continue silently if log writing encounters an exception

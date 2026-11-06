@@ -163,22 +163,22 @@ $PresetActiveHighlightColor = '#A29BFE'
 
 # Shared User Interface Configuration Values
 [hashtable]$UserInterfaceConfiguration = @{
-    AlignmentCenter         = 'Center'
-    AlignmentLeft           = 'Left'
-    AlignmentRight          = 'Right'
-    AlignmentStretch        = 'Stretch'
-    OrientationVertical     = 'Vertical'
-    OrientationHorizontal   = 'Horizontal'
-    VisibilityVisible       = 'Visible'
-    VisibilityCollapsed     = 'Collapsed'
-    ActionPromptSave        = 'Save'
-    ActionPromptCancel      = 'Cancel'
-    TagPropertyIsDisabled   = 'IsDisabled'
-    TagPropertyIsLocked     = 'IsLocked'
-    TagPropertyActiveQuick  = 'ActiveQuickSet'
-    TagPropertyArrayItem    = 'ArrayItem'
-    ControlCursorHand       = 'Hand'
-    FontWeightBold          = 'Bold'
+    AlignmentCenter        = 'Center'
+    AlignmentLeft          = 'Left'
+    AlignmentRight         = 'Right'
+    AlignmentStretch       = 'Stretch'
+    OrientationVertical    = 'Vertical'
+    OrientationHorizontal  = 'Horizontal'
+    VisibilityVisible      = 'Visible'
+    VisibilityCollapsed    = 'Collapsed'
+    ActionPromptSave       = 'Save'
+    ActionPromptCancel     = 'Cancel'
+    TagPropertyIsDisabled  = 'IsDisabled'
+    TagPropertyIsLocked    = 'IsLocked'
+    TagPropertyActiveQuick = 'ActiveQuickSet'
+    TagPropertyArrayItem   = 'ArrayItem'
+    ControlCursorHand      = 'Hand'
+    FontWeightBold         = 'Bold'
 }
 
 # Frequently Referenced User Interface Values
@@ -844,11 +844,25 @@ function Test-MenuActionKeyBindingConflicts {
         [hashtable]$KeyBindings = $MenuActionKeyBindings
     )
     Start-FunctionMeasurement -FunctionName 'Test-MenuActionKeyBindingConflicts'
+    $KeyAliasMap = [ordered]@{
+        'CONTROL\+'   = 'CTRL+'
+        'ESCAPE$'     = 'ESC'
+        'RETURN$'     = 'ENTER'
+        '\+ADD$'      = '+PLUS'
+        '\+\+$'       = '+PLUS'
+        '\+SUBTRACT$' = '+MINUS'
+        '\+-$'        = '+MINUS'
+        'DELETE$'     = 'DEL'
+    }
+
     $GroupedShortcuts = @{}
     foreach ($ActionName in $KeyBindings.Keys) {
         $ShortcutSequence = [string]$KeyBindings[$ActionName]
         if ([string]::IsNullOrWhiteSpace($ShortcutSequence)) { continue }
         $NormalizedShortcut = $ShortcutSequence.Replace(' ', '').ToUpperInvariant()
+        foreach ($AliasPattern in $KeyAliasMap.Keys) {
+            $NormalizedShortcut = [regex]::Replace($NormalizedShortcut, $AliasPattern, [string]$KeyAliasMap[$AliasPattern])
+        }
         if (-not $GroupedShortcuts.ContainsKey($NormalizedShortcut)) {
             $GroupedShortcuts[$NormalizedShortcut] = [System.Collections.ArrayList]@()
         }
@@ -4848,12 +4862,12 @@ function Get-QuickSetTypeDirectory {
     if ([string]::IsNullOrWhiteSpace($TypeName)) { $TypeName = 'System.Object' }
 
     $CleanTypeName = $TypeName -replace '[\\/:*?"<>|]', '_'
-    $TypeDir = Join-Path $QuickSetRootPath $CleanTypeName
-    if (-not (Test-Path -LiteralPath $TypeDir)) {
-        [void][System.IO.Directory]::CreateDirectory($TypeDir)
+    $TypeDirectory = Join-Path $QuickSetRootPath $CleanTypeName
+    if (-not (Test-Path -LiteralPath $TypeDirectory)) {
+        [void][System.IO.Directory]::CreateDirectory($TypeDirectory)
     }
     Stop-FunctionMeasurement -FunctionName "Get-QuickSetTypeDirectory"
-    return $TypeDir
+    return $TypeDirectory
 } # END function Get-QuickSetTypeDirectory
 
 function Get-WrapperTargetType {
@@ -5078,8 +5092,8 @@ function Save-QuickSetFile {
     if ([string]::IsNullOrWhiteSpace($SanitizedName)) { return $false }
 
     $Type = Get-WrapperTargetType -Wrapper $TargetWrapper
-    $TypeDir = Get-QuickSetTypeDirectory -Type $Type
-    $FilePath = Join-Path $TypeDir "$SanitizedName.json"
+    $TypeDirectory = Get-QuickSetTypeDirectory -Type $Type
+    $FilePath = Join-Path $TypeDirectory "$SanitizedName.json"
 
     $CurrentValue = Get-WrapperQuickSetValue -Wrapper $TargetWrapper
     $JsonText = ConvertTo-Json -InputObject $CurrentValue -Depth 20
@@ -5595,8 +5609,8 @@ function Test-IsActiveQuickSetWrapper {
     }
 
     $Type = Get-WrapperTargetType -Wrapper $Element
-    $TypeDir = Get-QuickSetTypeDirectory -Type $Type
-    $FilePath = Join-Path $TypeDir "$ActiveName.json"
+    $TypeDirectory = Get-QuickSetTypeDirectory -Type $Type
+    $FilePath = Join-Path $TypeDirectory "$ActiveName.json"
     $IsActive = (Test-Path -LiteralPath $FilePath)
     Stop-FunctionMeasurement -FunctionName "Test-IsActiveQuickSetWrapper"
     return $IsActive
@@ -5626,8 +5640,8 @@ function Test-IsWrapperQuickSetModified {
     }
 
     $Type = Get-WrapperTargetType -Wrapper $Target
-    $TypeDir = Get-QuickSetTypeDirectory -Type $Type
-    $FilePath = Join-Path $TypeDir "$ActiveName.json"
+    $TypeDirectory = Get-QuickSetTypeDirectory -Type $Type
+    $FilePath = Join-Path $TypeDirectory "$ActiveName.json"
     if (Test-Path -LiteralPath $FilePath) {
         $DiskRaw = Get-Content -LiteralPath $FilePath -Raw -Encoding UTF8
         $DiskNormalized = try { ConvertTo-Json -InputObject ($DiskRaw | ConvertFrom-Json) -Depth 20 } catch { $DiskRaw }
@@ -5795,9 +5809,9 @@ function Update-QuickSetSubMenu {
     if (-not $SetMenu -or $SetMenu.IsSubmenuOpen) { return }
 
     $Type = Get-WrapperTargetType -Wrapper $TargetWrapper
-    $TypeDir = Get-QuickSetTypeDirectory -Type $Type
+    $TypeDirectory = Get-QuickSetTypeDirectory -Type $Type
 
-    $Files = @(Get-ChildItem -LiteralPath $TypeDir -Filter "*.json" -File -ErrorAction SilentlyContinue | Sort-Object Name)
+    $Files = @(Get-ChildItem -LiteralPath $TypeDirectory -Filter "*.json" -File -ErrorAction SilentlyContinue | Sort-Object Name)
     $SetMenu.Items.Clear()
 
     if ($Files.Count -eq 0) {
@@ -8078,22 +8092,22 @@ function Get-QuickSetActionContext {
     }
 
     $Type = $null
-    $TypeDir = $null
+    $TypeDirectory = $null
     $ActiveFilePath = $null
     if ($IncludeTypeDirectory) {
         $Type = Get-WrapperTargetType -Wrapper $TargetWrapper
-        $TypeDir = Get-QuickSetTypeDirectory -Type $Type
+        $TypeDirectory = Get-QuickSetTypeDirectory -Type $Type
         if (-not [string]::IsNullOrWhiteSpace($ActiveName)) {
-            $ActiveFilePath = Join-Path $TypeDir "$ActiveName.json"
+            $ActiveFilePath = Join-Path $TypeDirectory "$ActiveName.json"
         }
     }
 
     $ReturnValue = [pscustomobject]@{
-        QSMenu         = $QSMenu
+        QuickSetMenu   = $QuickSetMenu
         TargetWrapper  = $TargetWrapper
         ActiveName     = $ActiveName
         Type           = $Type
-        TypeDir        = $TypeDir
+        TypeDirectory  = $TypeDirectory
         ActiveFilePath = $ActiveFilePath
     }
     Stop-FunctionMeasurement -FunctionName "Get-QuickSetActionContext"
@@ -8105,7 +8119,7 @@ function Request-ValidatedQuickSetTarget {
         [Parameter(Mandatory)][string]$Title,
         [Parameter(Mandatory)][string]$Prompt,
         [string]$DefaultValue,
-        [Parameter(Mandatory)][string]$TypeDir,
+        [Parameter(Mandatory)][string]$TypeDirectory,
         [string]$RejectIfSameAs,
         [string]$SkipConfirmForName
     )
@@ -8126,7 +8140,7 @@ function Request-ValidatedQuickSetTarget {
         return $null
     }
 
-    $TargetFilePath = Join-Path $TypeDir "$SanitizedName.json"
+    $TargetFilePath = Join-Path $TypeDirectory "$SanitizedName.json"
     if (Test-Path -LiteralPath $TargetFilePath) {
         $Confirm = if ($SkipConfirmForName -and $SanitizedName -ieq $SkipConfirmForName) { $true } else { Show-QuickSetConfirmDialog -Title "Overwrite QuickSet" -Message "A QuickSet named '$SanitizedName' already exists. Overwrite it?" }
         if (-not $Confirm) {
@@ -8181,15 +8195,15 @@ function Invoke-QuickSetRenameButtonClick {
         return
     }
 
-    $Target = Request-ValidatedQuickSetTarget -Title "Rename QuickSet" -Prompt "Enter new name for '$($ActionContext.ActiveName)':" -DefaultValue $ActionContext.ActiveName -TypeDir $ActionContext.TypeDir -RejectIfSameAs $ActionContext.ActiveName
+    $Target = Request-ValidatedQuickSetTarget -Title "Rename QuickSet" -Prompt "Enter new name for '$($ActionContext.ActiveName)':" -DefaultValue $ActionContext.ActiveName -TypeDirectory $ActionContext.TypeDirectory -RejectIfSameAs $ActionContext.ActiveName
     if (-not $Target) { return }
 
     Move-Item -LiteralPath $ActionContext.ActiveFilePath -Destination $Target.FilePath -Force
     $null = Save-QuickSetFile -Wrapper $ActionContext.TargetWrapper -QuickSetName $Target.Name
 
 
-    if ($ActionContext.QSMenu) {
-        Update-QuickSetSubMenu -QuickSetMenuItem $ActionContext.QSMenu -Wrapper $ActionContext.TargetWrapper
+    if ($ActionContext.QuickSetMenu) {
+        Update-QuickSetSubMenu -QuickSetMenuItem $ActionContext.QuickSetMenu -Wrapper $ActionContext.TargetWrapper
     }
 
     Stop-FunctionMeasurement -FunctionName 'Invoke-QuickSetRenameButtonClick'
@@ -8202,14 +8216,14 @@ function Invoke-QuickSetSaveAsButtonClick {
     if (-not $ActionContext) { return }
 
     $TypeNameDisplay = if ($ActionContext.Type -is [type]) { $ActionContext.Type.Name } else { $ActionContext.Type.ToString().Split('.')[-1] }
-    $Target = Request-ValidatedQuickSetTarget -Title "Save QuickSet As" -Prompt "Enter QuickSet name for $($TypeNameDisplay):" -DefaultValue $ActionContext.ActiveName -TypeDir $ActionContext.TypeDir -SkipConfirmForName $ActionContext.ActiveName
+    $Target = Request-ValidatedQuickSetTarget -Title "Save QuickSet As" -Prompt "Enter QuickSet name for $($TypeNameDisplay):" -DefaultValue $ActionContext.ActiveName -TypeDirectory $ActionContext.TypeDirectory -SkipConfirmForName $ActionContext.ActiveName
     if (-not $Target) { return }
 
     $null = Save-QuickSetFile -Wrapper $ActionContext.TargetWrapper -QuickSetName $Target.Name
 
-    if ($ActionContext.QSMenu) {
-        Set-QuickSetActiveButtonsState -QuickSetMenuItem $ActionContext.QSMenu -IsEnabled $true
-        Update-QuickSetSubMenu -QuickSetMenuItem $ActionContext.QSMenu -Wrapper $ActionContext.TargetWrapper
+    if ($ActionContext.QuickSetMenu) {
+        Set-QuickSetActiveButtonsState -QuickSetMenuItem $ActionContext.QuickSetMenu -IsEnabled $true
+        Update-QuickSetSubMenu -QuickSetMenuItem $ActionContext.QuickSetMenu -Wrapper $ActionContext.TargetWrapper
     }
 
     Stop-FunctionMeasurement -FunctionName 'Invoke-QuickSetSaveAsButtonClick'
@@ -10415,13 +10429,13 @@ $BaseWindow.Add_Closing({
 
             if ($PromptResult -eq 'Save') {
                 $Type = Get-WrapperTargetType -Wrapper $RootWrapper
-                $TypeDir = Get-QuickSetTypeDirectory -Type $Type
+                $TypeDirectory = Get-QuickSetTypeDirectory -Type $Type
                 $TypeNameDisplay = if ($Type -is [type]) { $Type.Name } else { $Type.ToString().Split('.')[-1] }
                 $Target = Request-ValidatedQuickSetTarget `
                     -Title 'Save QuickSet As' `
                     -Prompt "Enter QuickSet name for $($TypeNameDisplay):" `
                     -DefaultValue '' `
-                    -TypeDir $TypeDir
+                    -TypeDirectory $TypeDirectory
 
                 if (-not $Target) {
                     $EventArgs.Cancel = $true
