@@ -132,7 +132,7 @@ $PresetActiveHighlightColor = '#A29BFE'
 [string]$LegacyViewUserInterfaceAliasName = 'ViewUI'
 
 # Configurable Menu Action Key Binding Definitions
-[hashtable]$MenuActionKeyBindings = @{
+[hashtable]$DefaultMenuActionKeyBindings = @{
     Search                  = 'Ctrl+F'
     CloseSearch             = 'Esc'
     NextMatch               = 'Enter'
@@ -151,6 +151,7 @@ $PresetActiveHighlightColor = '#A29BFE'
     QuickSetSave            = 'Ctrl+S'
     QuickSetRefresh         = 'Ctrl+Shift+R'
 }
+[hashtable]$MenuActionKeyBindings = $DefaultMenuActionKeyBindings.Clone()
 
 # Key Binding Validation Exemption Definitions
 [string[]]$KeyBindingExemptActionNames = @(
@@ -165,9 +166,14 @@ $PresetActiveHighlightColor = '#A29BFE'
 # Key Binding Configuration Property Names
 [string]$ConfigurationPropertyKeyBindings = 'KeyBindings'
 [string]$ConfigurationPropertyUnboundPlaceholder = 'UnboundPlaceholder'
+[string]$ConfigurationPropertySchemaVersion = 'SchemaVersion'
+
+# Key Binding Configuration Schema Version
+[int]$KeyBindingConfigurationSchemaVersion = 1
 
 # Keyboard Shortcut Unbound Placeholder
-[string]$KeyboardShortcutUnboundPlaceholder = '[Unbound]'
+[string]$DefaultKeyboardShortcutUnboundPlaceholder = '[Unbound]'
+[string]$KeyboardShortcutUnboundPlaceholder = $DefaultKeyboardShortcutUnboundPlaceholder
 
 $ResolveKeyboardShortcutDisplayText = {
     param([string]$ShortcutSequence)
@@ -948,6 +954,7 @@ function Get-MenuActionKeyBindingsConfiguration {
     Start-FunctionMeasurement -FunctionName 'Get-MenuActionKeyBindingsConfiguration'
     $EffectiveKeyBindingsPropertyName = if (-not [string]::IsNullOrWhiteSpace($ConfigurationPropertyKeyBindings)) { $ConfigurationPropertyKeyBindings } else { 'KeyBindings' }
     $EffectivePlaceholderPropertyName = if (-not [string]::IsNullOrWhiteSpace($ConfigurationPropertyUnboundPlaceholder)) { $ConfigurationPropertyUnboundPlaceholder } else { 'UnboundPlaceholder' }
+    $EffectiveSchemaVersionPropertyName = if (-not [string]::IsNullOrWhiteSpace($ConfigurationPropertySchemaVersion)) { $ConfigurationPropertySchemaVersion } else { 'SchemaVersion' }
     $ResolveDisplayText = {
         param([string]$KeySequence)
         if (-not [string]::IsNullOrWhiteSpace($KeySequence)) { return $KeySequence }
@@ -960,8 +967,14 @@ function Get-MenuActionKeyBindingsConfiguration {
         try {
             $FileContent = Get-Content -LiteralPath $ConfigurationFilePath -Raw -ErrorAction Stop
             $Parsed = ConvertFrom-Json -InputObject $FileContent -ErrorAction Stop
-            if ($Parsed.PSObject.Properties[$EffectivePlaceholderPropertyName] -and -not [string]::IsNullOrWhiteSpace($Parsed.$EffectivePlaceholderPropertyName)) {
-                $script:KeyboardShortcutUnboundPlaceholder = [string]$Parsed.$EffectivePlaceholderPropertyName
+            if ($Parsed.PSObject.Properties[$EffectivePlaceholderPropertyName]) {
+                $LoadedPlaceholder = [string]$Parsed.$EffectivePlaceholderPropertyName
+                if ([string]::IsNullOrWhiteSpace($LoadedPlaceholder)) {
+                    $script:KeyboardShortcutUnboundPlaceholder = if (-not [string]::IsNullOrWhiteSpace($DefaultKeyboardShortcutUnboundPlaceholder)) { $DefaultKeyboardShortcutUnboundPlaceholder } else { '[Unbound]' }
+                }
+                else {
+                    $script:KeyboardShortcutUnboundPlaceholder = $LoadedPlaceholder
+                }
             }
             if ($Parsed.PSObject.Properties[$EffectiveKeyBindingsPropertyName] -and $Parsed.$EffectiveKeyBindingsPropertyName) {
                 foreach ($Property in $Parsed.$EffectiveKeyBindingsPropertyName.PSObject.Properties) {
@@ -1011,6 +1024,8 @@ function Save-MenuActionKeyBindingsConfiguration {
     Start-FunctionMeasurement -FunctionName 'Save-MenuActionKeyBindingsConfiguration'
     $EffectiveKeyBindingsPropertyName = if (-not [string]::IsNullOrWhiteSpace($ConfigurationPropertyKeyBindings)) { $ConfigurationPropertyKeyBindings } else { 'KeyBindings' }
     $EffectivePlaceholderPropertyName = if (-not [string]::IsNullOrWhiteSpace($ConfigurationPropertyUnboundPlaceholder)) { $ConfigurationPropertyUnboundPlaceholder } else { 'UnboundPlaceholder' }
+    $EffectiveSchemaVersionPropertyName = if (-not [string]::IsNullOrWhiteSpace($ConfigurationPropertySchemaVersion)) { $ConfigurationPropertySchemaVersion } else { 'SchemaVersion' }
+    $EffectiveSchemaVersion = if ($KeyBindingConfigurationSchemaVersion -gt 0) { $KeyBindingConfigurationSchemaVersion } else { 1 }
     $EffectiveUnboundPlaceholder = if (-not [string]::IsNullOrWhiteSpace($KeyboardShortcutUnboundPlaceholder)) { $KeyboardShortcutUnboundPlaceholder } else { '[Unbound]' }
 
     try {
@@ -1041,6 +1056,7 @@ function Save-MenuActionKeyBindingsConfiguration {
             }
         }
 
+        $ExistingConfigurationData[$EffectiveSchemaVersionPropertyName] = $EffectiveSchemaVersion
         $ExistingConfigurationData[$EffectiveKeyBindingsPropertyName] = $KeyBindings
         $ExistingConfigurationData[$EffectivePlaceholderPropertyName] = $EffectiveUnboundPlaceholder
         $SerializedConfigurationContent = ConvertTo-Json -InputObject $ExistingConfigurationData -Depth 4
@@ -1053,6 +1069,54 @@ function Save-MenuActionKeyBindingsConfiguration {
         return $false
     }
 } # END function Save-MenuActionKeyBindingsConfiguration
+
+function Reset-MenuActionKeyBindingsConfiguration {
+    [CmdletBinding()]
+    param(
+        [switch]$PersistToConfigurationFile,
+        [string]$ConfigurationFilePath = $RandomValuesConfigurationFilePath
+    )
+    Start-FunctionMeasurement -FunctionName 'Reset-MenuActionKeyBindingsConfiguration'
+    $DefaultPlaceholderValue = if (-not [string]::IsNullOrWhiteSpace($DefaultKeyboardShortcutUnboundPlaceholder)) { $DefaultKeyboardShortcutUnboundPlaceholder } else { '[Unbound]' }
+    $script:KeyboardShortcutUnboundPlaceholder = $DefaultPlaceholderValue
+    if ($DefaultMenuActionKeyBindings -is [hashtable]) {
+        $script:MenuActionKeyBindings = $DefaultMenuActionKeyBindings.Clone()
+    }
+
+    $ResolveDisplayText = {
+        param([string]$KeySequence)
+        if (-not [string]::IsNullOrWhiteSpace($KeySequence)) { return $KeySequence }
+        if (-not [string]::IsNullOrWhiteSpace($script:KeyboardShortcutUnboundPlaceholder)) { return $script:KeyboardShortcutUnboundPlaceholder }
+        return '[Unbound]'
+    }
+
+    $script:KeyboardShortcutSearchText = & $ResolveDisplayText $script:MenuActionKeyBindings.Search
+    $script:KeyboardShortcutCloseSearchText = & $ResolveDisplayText $script:MenuActionKeyBindings.CloseSearch
+    $script:KeyboardShortcutNextMatchText = & $ResolveDisplayText $script:MenuActionKeyBindings.NextMatch
+    $script:KeyboardShortcutPreviousMatchText = & $ResolveDisplayText $script:MenuActionKeyBindings.PreviousMatch
+    $script:KeyboardShortcutToggleRegularExpressionText = & $ResolveDisplayText $script:MenuActionKeyBindings.ToggleRegularExpression
+    $script:KeyboardShortcutAlternateBehaviorText = & $ResolveDisplayText $script:MenuActionKeyBindings.AlternateBehavior
+    $script:KeyboardShortcutSwapPositionsText = & $ResolveDisplayText $script:MenuActionKeyBindings.SwapPositions
+    $script:KeyboardShortcutAlternateBehaviorDisplayText = "$($script:KeyboardShortcutAlternateBehaviorText): Alternate Behavior"
+    $script:KeyboardShortcutSwapPositionsDisplayText = "$($script:KeyboardShortcutSwapPositionsText): Swap positions"
+    $script:KeyboardShortcutCopyText = & $ResolveDisplayText $script:MenuActionKeyBindings.Copy
+    $script:KeyboardShortcutPasteText = & $ResolveDisplayText $script:MenuActionKeyBindings.Paste
+    $script:KeyboardShortcutClearText = & $ResolveDisplayText $script:MenuActionKeyBindings.Clear
+    $script:KeyboardShortcutRandomizeText = & $ResolveDisplayText $script:MenuActionKeyBindings.Randomize
+    $script:KeyboardShortcutLockText = & $ResolveDisplayText $script:MenuActionKeyBindings.Lock
+    $script:KeyboardShortcutDisableText = & $ResolveDisplayText $script:MenuActionKeyBindings.Disable
+    $script:KeyboardShortcutDeleteText = & $ResolveDisplayText $script:MenuActionKeyBindings.Delete
+    $script:KeyboardShortcutConstructText = & $ResolveDisplayText $script:MenuActionKeyBindings.Construct
+    $script:KeyboardShortcutQuickSetSaveText = & $ResolveDisplayText $script:MenuActionKeyBindings.QuickSetSave
+    $script:KeyboardShortcutQuickSetRefreshText = & $ResolveDisplayText $script:MenuActionKeyBindings.QuickSetRefresh
+
+    if ($PersistToConfigurationFile) {
+        [void](Save-MenuActionKeyBindingsConfiguration -KeyBindings $script:MenuActionKeyBindings -ConfigurationFilePath $ConfigurationFilePath)
+    }
+
+    Stop-FunctionMeasurement -FunctionName 'Reset-MenuActionKeyBindingsConfiguration'
+    return $script:MenuActionKeyBindings
+} # END function Reset-MenuActionKeyBindingsConfiguration
 
 Get-MenuActionKeyBindingsConfiguration | Out-Null
 
