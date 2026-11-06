@@ -848,7 +848,7 @@ function Test-MenuActionKeyBindingConflicts {
     foreach ($ActionName in $KeyBindings.Keys) {
         $ShortcutSequence = [string]$KeyBindings[$ActionName]
         if ([string]::IsNullOrWhiteSpace($ShortcutSequence)) { continue }
-        $NormalizedShortcut = $ShortcutSequence.Trim().ToUpperInvariant()
+        $NormalizedShortcut = $ShortcutSequence.Replace(' ', '').ToUpperInvariant()
         if (-not $GroupedShortcuts.ContainsKey($NormalizedShortcut)) {
             $GroupedShortcuts[$NormalizedShortcut] = [System.Collections.ArrayList]@()
         }

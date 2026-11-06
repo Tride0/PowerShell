@@ -24,6 +24,7 @@ $GlobalCategoryBulletMarker = '* '
 
 $GlobalExitCodeSuccess = 0
 $GlobalExitCodeFailure = 1
+$GlobalLogFileName = "TestExecutionHistory.log"
 #endregion #1 Script Configuration Variables
 
 #region #2 Execution Functions
@@ -141,6 +142,17 @@ function Invoke-AllUnitTests {
         else {
             $OutputLines.Add($GlobalIndentationWhitespace + $GlobalItemBulletMarker + $FailedSuitesCount + ' verification stages failed')
             $Host.SetShouldExit($GlobalExitCodeFailure)
+        }
+
+        $LogFilePath = [System.IO.Path]::Combine($ScriptDirectoryPath, $GlobalLogFileName)
+        $StatusText = if ($FailedSuitesCount -eq 0) { "PASSED" } else { "FAILED" }
+        $TimestampString = [DateTime]::UtcNow.ToString('yyyy-MM-dd HH:mm:ss')
+        $LogEntry = "[$TimestampString UTC] Status: $StatusText | Total Stages: $TotalSuitesExecuted | Failed: $FailedSuitesCount"
+        try {
+            [System.IO.File]::AppendAllText($LogFilePath, $LogEntry + [System.Environment]::NewLine)
+        }
+        catch {
+            # Continue silently if log writing encounters an exception
         }
 
         return $OutputLines
