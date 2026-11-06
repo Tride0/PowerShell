@@ -128,32 +128,76 @@ $PresetActiveHighlightColor = '#A29BFE'
 [string]$FormatNameExtensibleMarkupLanguage = 'XML'
 [string]$FormatNameCommaSeparatedValues = 'CSV'
 
+# Legacy Compatibility Aliases
+[string]$LegacyViewUserInterfaceAliasName = 'ViewUI'
+
+# Configurable Menu Action Key Binding Definitions
+[hashtable]$MenuActionKeyBindings = @{
+    Search                  = 'Ctrl+F'
+    CloseSearch             = 'Esc'
+    NextMatch               = 'Enter'
+    PreviousMatch           = 'Shift+Enter'
+    ToggleRegularExpression = 'Alt+R'
+    AlternateBehavior       = 'Shift'
+    SwapPositions           = 'Shift'
+    Copy                    = 'Ctrl+C'
+    Paste                   = 'Ctrl+V'
+    Clear                   = 'Ctrl+Delete'
+    Randomize               = 'Ctrl+R'
+    Lock                    = 'Ctrl+L'
+    Disable                 = 'Ctrl+D'
+    Delete                  = 'Delete'
+    Construct               = 'F5'
+    QuickSetSave            = 'Ctrl+S'
+    QuickSetRefresh         = 'F5'
+}
+
 # Keyboard Shortcut Display Text
-[string]$KeyboardShortcutSearchText = 'Ctrl+F'
-[string]$KeyboardShortcutCloseSearchText = 'Esc'
-[string]$KeyboardShortcutNextMatchText = 'Enter'
-[string]$KeyboardShortcutPreviousMatchText = 'Shift+Enter'
-[string]$KeyboardShortcutToggleRegularExpressionText = 'Alt+R'
+[string]$KeyboardShortcutSearchText = $MenuActionKeyBindings.Search
+[string]$KeyboardShortcutCloseSearchText = $MenuActionKeyBindings.CloseSearch
+[string]$KeyboardShortcutNextMatchText = $MenuActionKeyBindings.NextMatch
+[string]$KeyboardShortcutPreviousMatchText = $MenuActionKeyBindings.PreviousMatch
+[string]$KeyboardShortcutToggleRegularExpressionText = $MenuActionKeyBindings.ToggleRegularExpression
 [string]$KeyboardShortcutAlternateBehaviorText = "SHIFT: Alternate Behavior"
 [string]$KeyboardShortcutSwapPositionsText = "SHIFT: Swap positions"
 
+# Shared User Interface Configuration Values
+[hashtable]$UserInterfaceConfiguration = @{
+    AlignmentCenter         = 'Center'
+    AlignmentLeft           = 'Left'
+    AlignmentRight          = 'Right'
+    AlignmentStretch        = 'Stretch'
+    OrientationVertical     = 'Vertical'
+    OrientationHorizontal   = 'Horizontal'
+    VisibilityVisible       = 'Visible'
+    VisibilityCollapsed     = 'Collapsed'
+    ActionPromptSave        = 'Save'
+    ActionPromptCancel      = 'Cancel'
+    TagPropertyIsDisabled   = 'IsDisabled'
+    TagPropertyIsLocked     = 'IsLocked'
+    TagPropertyActiveQuick  = 'ActiveQuickSet'
+    TagPropertyArrayItem    = 'ArrayItem'
+    ControlCursorHand       = 'Hand'
+    FontWeightBold          = 'Bold'
+}
+
 # Frequently Referenced User Interface Values
-[string]$AlignmentCenterValue = 'Center'
-[string]$AlignmentLeftValue = 'Left'
-[string]$AlignmentRightValue = 'Right'
-[string]$AlignmentStretchValue = 'Stretch'
-[string]$OrientationVerticalValue = 'Vertical'
-[string]$OrientationHorizontalValue = 'Horizontal'
-[string]$VisibilityVisibleValue = 'Visible'
-[string]$VisibilityCollapsedValue = 'Collapsed'
-[string]$ActionPromptResultSave = 'Save'
-[string]$ActionPromptResultCancel = 'Cancel'
-[string]$TagPropertyIsDisabled = 'IsDisabled'
-[string]$TagPropertyIsLocked = 'IsLocked'
-[string]$TagPropertyActiveQuickSet = 'ActiveQuickSet'
-[string]$TagPropertyArrayItem = 'ArrayItem'
-[string]$ControlCursorHandValue = 'Hand'
-[string]$FontWeightBoldValue = 'Bold'
+[string]$AlignmentCenterValue = $UserInterfaceConfiguration.AlignmentCenter
+[string]$AlignmentLeftValue = $UserInterfaceConfiguration.AlignmentLeft
+[string]$AlignmentRightValue = $UserInterfaceConfiguration.AlignmentRight
+[string]$AlignmentStretchValue = $UserInterfaceConfiguration.AlignmentStretch
+[string]$OrientationVerticalValue = $UserInterfaceConfiguration.OrientationVertical
+[string]$OrientationHorizontalValue = $UserInterfaceConfiguration.OrientationHorizontal
+[string]$VisibilityVisibleValue = $UserInterfaceConfiguration.VisibilityVisible
+[string]$VisibilityCollapsedValue = $UserInterfaceConfiguration.VisibilityCollapsed
+[string]$ActionPromptResultSave = $UserInterfaceConfiguration.ActionPromptSave
+[string]$ActionPromptResultCancel = $UserInterfaceConfiguration.ActionPromptCancel
+[string]$TagPropertyIsDisabled = $UserInterfaceConfiguration.TagPropertyIsDisabled
+[string]$TagPropertyIsLocked = $UserInterfaceConfiguration.TagPropertyIsLocked
+[string]$TagPropertyActiveQuickSet = $UserInterfaceConfiguration.TagPropertyActiveQuick
+[string]$TagPropertyArrayItem = $UserInterfaceConfiguration.TagPropertyArrayItem
+[string]$ControlCursorHandValue = $UserInterfaceConfiguration.ControlCursorHand
+[string]$FontWeightBoldValue = $UserInterfaceConfiguration.FontWeightBold
 # User Interface Element Names
 $WindowName = 'Window'
 $WindowScrollViewerName = 'Window_ScrollViewer'
@@ -303,15 +347,15 @@ $CopyValuesOnlyToolTip = "Copy only the field values without User Interface stat
 $CopyAsMenuHeader = 'Copy As'
 $CopyAsMenuIcon = '📄'
 $CopyAsMenuToolTip = "Copy this item to its type clipboard and as formatted text to the Windows Clipboard"
-$CopyAsJsonHeader = 'JSON'
+$CopyAsJsonHeader = $FormatNameJavaScriptObjectNotation
 $CopyAsJsonIcon = '🧾'
-$CopyAsJsonToolTip = "Copy as JSON to the Windows Clipboard and type clipboard"
-$CopyAsXmlHeader = 'XML'
+$CopyAsJsonToolTip = "Copy as $FormatNameJavaScriptObjectNotation to the Windows Clipboard and type clipboard"
+$CopyAsXmlHeader = $FormatNameExtensibleMarkupLanguage
 $CopyAsXmlIcon = '🏷️'
-$CopyAsXmlToolTip = "Copy as XML to the Windows Clipboard and type clipboard"
-$CopyAsCsvHeader = 'CSV'
+$CopyAsXmlToolTip = "Copy as $FormatNameExtensibleMarkupLanguage to the Windows Clipboard and type clipboard"
+$CopyAsCsvHeader = $FormatNameCommaSeparatedValues
 $CopyAsCsvIcon = '📊'
-$CopyAsCsvToolTip = "Copy as CSV to the Windows Clipboard and type clipboard"
+$CopyAsCsvToolTip = "Copy as $FormatNameCommaSeparatedValues to the Windows Clipboard and type clipboard"
 $PasteButtonHeader = 'Paste'
 $PasteButtonIcon = '📥'
 $PasteButtonToolTip = "Paste the copied value for this type"
@@ -669,6 +713,8 @@ function View-UserInterface {
         else { $Results }
     }
 } # END function View-UserInterface
+
+Set-Alias -Name $LegacyViewUserInterfaceAliasName -Value 'View-UserInterface'
 
 function Get-UniqueByProperty {
     param(
@@ -2466,13 +2512,13 @@ function Get-RandomCustomString {
         else {
             '\(\d{3}\) \d{3}-\d{4}'
         }
-        $MaxRepetition = if ($Configuration.ContainsKey('UnboundedRepetitionMaximum') -and $Configuration.UnboundedRepetitionMaximum -gt 0) {
+        $MaximumRepetition = if ($Configuration.ContainsKey('UnboundedRepetitionMaximum') -and $Configuration.UnboundedRepetitionMaximum -gt 0) {
             [int]$Configuration.UnboundedRepetitionMaximum
         }
         else {
             5
         }
-        $GeneratedRegularExpressionString = Get-RandomStringFromRegularExpression -Pattern $Pattern -UnboundedRepetitionMaximum $MaxRepetition
+        $GeneratedRegularExpressionString = Get-RandomStringFromRegularExpression -Pattern $Pattern -UnboundedRepetitionMaximum $MaximumRepetition
         Stop-FunctionMeasurement -FunctionName 'Get-RandomCustomString'
         return $GeneratedRegularExpressionString
     }
