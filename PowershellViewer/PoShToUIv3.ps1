@@ -855,7 +855,10 @@ function Test-MenuActionKeyBindingConflicts {
         'DELETE$'     = 'DEL'
     }
 
+    $StandardInvariantPattern = '^(?:(?:CTRL|ALT|SHIFT)\+)*(?:F[1-9]|F1[0-9]|F2[0-4]|ENTER|ESC|DEL|BACKSPACE|TAB|SPACE|UP|DOWN|LEFT|RIGHT|HOME|END|PAGEUP|PAGEDOWN|INSERT|PLUS|MINUS|STAR|SLASH|[A-Z0-9])$'
     $GroupedShortcuts = @{}
+    $DiscoveredConflicts = [System.Collections.Generic.List[object]]::new()
+
     foreach ($ActionName in $KeyBindings.Keys) {
         $ShortcutSequence = [string]$KeyBindings[$ActionName]
         if ([string]::IsNullOrWhiteSpace($ShortcutSequence)) { continue }
@@ -863,13 +866,23 @@ function Test-MenuActionKeyBindingConflicts {
         foreach ($AliasPattern in $KeyAliasMap.Keys) {
             $NormalizedShortcut = [regex]::Replace($NormalizedShortcut, $AliasPattern, [string]$KeyAliasMap[$AliasPattern])
         }
+
+        if ($NormalizedShortcut -notmatch $StandardInvariantPattern) {
+            $NonStandardWarningMessage = "Key binding validation detected non-standard symbol in shortcut '$ShortcutSequence' for action '$ActionName'"
+            Write-Warning -Message $NonStandardWarningMessage
+            $DiscoveredConflicts.Add([PSCustomObject]@{
+                ShortcutKey       = $NormalizedShortcut
+                AssociatedActions = @($ActionName)
+                WarningMessage    = $NonStandardWarningMessage
+            })
+        }
+
         if (-not $GroupedShortcuts.ContainsKey($NormalizedShortcut)) {
             $GroupedShortcuts[$NormalizedShortcut] = [System.Collections.ArrayList]@()
         }
         [void]$GroupedShortcuts[$NormalizedShortcut].Add($ActionName)
     }
 
-    $DiscoveredConflicts = [System.Collections.Generic.List[object]]::new()
     foreach ($ShortcutKey in $GroupedShortcuts.Keys) {
         $AssociatedActions = $GroupedShortcuts[$ShortcutKey]
         if ($AssociatedActions.Count -gt 1) {

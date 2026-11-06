@@ -30,6 +30,9 @@ $GlobalLogsDirectoryName = "Logs"
 $GlobalLogFilePrefix = "TestRun_"
 $GlobalLogFileExtension = ".log"
 $GlobalLogRetentionDays = 30
+$GlobalElevatedTestSuffix = ".Elevated.Tests.ps1"
+$GlobalIncludeElevatedTests = $false
+$GlobalSummaryReportFileName = "TestExecutionSummary.json"
 #endregion #1 Script Configuration Variables
 
 #region #2 Execution Functions
@@ -102,6 +105,15 @@ function Invoke-AllUnitTests {
         foreach ($SuiteFile in $DiscoveredSuites) {
             $TotalSuitesExecuted++
             $SuitePath = $SuiteFile.FullName
+
+            if ($SuiteFile.Name -like "*$GlobalElevatedTestSuffix") {
+                $IsElevated = ([Security.Principal.WindowsPrincipal][Security.Principal.WindowsIdentity]::GetCurrent()).IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)
+                if (-not $IsElevated -and -not $GlobalIncludeElevatedTests) {
+                    $OutputLines.Add($GlobalIndentationWhitespace + $GlobalItemBulletMarker + $SuiteFile.BaseName + ' skipped (requires administrator elevation)')
+                    continue
+                }
+            }
+
             try {
                 $SuiteAst = [System.Management.Automation.Language.Parser]::ParseFile($SuitePath, [ref]$null, [ref]$null)
                 $SuiteFunctionDefinition = $SuiteAst.FindAll({
@@ -174,7 +186,12 @@ function Invoke-AllUnitTests {
         $ThresholdDate = (Get-Date).AddDays(-$GlobalLogRetentionDays)
         $ExpiredLogFiles = Get-ChildItem -Path $LogsDirectoryPath -Filter "*$GlobalLogFileExtension" -ErrorAction SilentlyContinue | Where-Object { $_.LastWriteTime -lt $ThresholdDate }
         foreach ($ExpiredFile in $ExpiredLogFiles) {
-            Remove-Item -LiteralPath $ExpiredFile.FullName -Force -ErrorAction SilentlyContinue
+            try {
+                Remove-Item -LiteralPath $ExpiredFile.FullName -Force -ErrorAction Stop
+            }
+            catch {
+                # Catch lock exception and continue without failing the run
+            }
         }
 
         # Write dedicated per-run log file
@@ -186,6 +203,23 @@ function Invoke-AllUnitTests {
         }
         catch {
             # Continue silently if log writing encounters an exception
+        }
+
+        # Generate consolidated JavaScript Object Notation summary report
+        $SummaryReportObject = [PSCustomObject]@{
+            TimestampUtc        = [DateTime]::UtcNow.ToString('yyyy-MM-dd HH:mm:ss')
+            OverallStatus       = if ($FailedSuitesCount -eq 0) { "PASSED" } else { "FAILED" }
+            TotalSuitesExecuted = $TotalSuitesExecuted
+            FailedSuitesCount   = $FailedSuitesCount
+            OutputLines         = $OutputLines
+        }
+        $SummaryReportJson = ConvertTo-Json -InputObject $SummaryReportObject -Depth 5
+        $SummaryReportPath = [System.IO.Path]::Combine($LogsDirectoryPath, $GlobalSummaryReportFileName)
+        try {
+            [System.IO.File]::WriteAllText($SummaryReportPath, $SummaryReportJson)
+        }
+        catch {
+            # Continue silently if report writing encounters an exception
         }
 
         return $OutputLines
