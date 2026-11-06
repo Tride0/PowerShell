@@ -1,0 +1,230 @@
+#region #0 Header and Synopsis
+<#
+.SYNOPSIS
+    Unit test suite for data processing and utility functions in PoShToUIv3.
+
+.DESCRIPTION
+    Validates unique property extraction, case-insensitive property lookups,
+    comma separated value cell formatting, wrapper tag generation, and
+    menu key binding configuration persistence.
+#>
+#endregion #0 Header and Synopsis
+
+#region #1 Script Configuration Variables
+$GlobalCategoryDataProcessingTestTitle = "Data Processing Functions Verification"
+$GlobalCategoryExecutionSummaryTitle = "Test Execution Summary"
+
+$GlobalTargetScriptRelativePath = "..\PoShToUIv3.ps1"
+
+$GlobalTargetFunctionNames = @(
+    "Get-UniqueByProperty",
+    "Get-ObjectPropertyEntryCaseInsensitive",
+    "Test-ObjectPropertyCaseInsensitive",
+    "Get-ObjectPropertyCaseInsensitive",
+    "Format-CommaSeparatedValuesCellValue",
+    "New-WrapperTag",
+    "Get-MenuActionKeyBindingsConfiguration",
+    "Save-MenuActionKeyBindingsConfiguration"
+)
+
+$GlobalPropertyNameIdentifier = "Identifier"
+$GlobalPropertyNameTitle = "Title"
+$GlobalPropertyMissingName = "NonExistentProperty"
+
+$GlobalSampleStringValue = "SampleDataValue"
+$GlobalSampleNumberValue = 42
+$GlobalExpectedDefaultArrayItemState = $false
+$GlobalExpectedDefaultDisabledState = $false
+$GlobalExpectedDefaultLockedState = $false
+
+$GlobalIndentationWhitespace = '    '
+$GlobalItemBulletMarker = '- '
+$GlobalCategoryBulletMarker = '* '
+
+$GlobalTemporaryConfigurationFileName = "TemporaryTestConfiguration.json"
+#endregion #1 Script Configuration Variables
+
+#region #2 Execution Functions
+
+function Start-FunctionMeasurement {
+    param($FunctionName)
+} # END function Start-FunctionMeasurement
+
+function Stop-FunctionMeasurement {
+    param($FunctionName)
+} # END function Stop-FunctionMeasurement
+
+function Invoke-DataProcessingFunctionTests {
+    [CmdletBinding()]
+    param()
+
+    process {
+        $ScriptDirectoryPath = $PSScriptRoot
+        if ([string]::IsNullOrWhiteSpace($ScriptDirectoryPath)) {
+            $ScriptDirectoryPath = (Get-Location).Path
+        }
+
+        $TargetScriptPath = [System.IO.Path]::GetFullPath([System.IO.Path]::Combine($ScriptDirectoryPath, $GlobalTargetScriptRelativePath))
+        if (-not (Test-Path -LiteralPath $TargetScriptPath)) {
+            Write-Error -Message "Target script not located at $TargetScriptPath"
+            return $null
+        }
+
+        # Parse AST to extract target functions cleanly without running User Interface dialog
+        $ParserErrors = $null
+        $TokenCollection = $null
+        $AbstractSyntaxTree = [System.Management.Automation.Language.Parser]::ParseFile(
+            $TargetScriptPath,
+            [ref]$TokenCollection,
+            [ref]$ParserErrors
+        )
+
+        $FunctionFilter = {
+            param($SyntaxNode)
+            $SyntaxNode -is [System.Management.Automation.Language.FunctionDefinitionAst] -and
+            $GlobalTargetFunctionNames.Contains($SyntaxNode.Name)
+        }
+        $DiscoveredFunctions = $AbstractSyntaxTree.FindAll($FunctionFilter, $true)
+
+        foreach ($FunctionDefinition in $DiscoveredFunctions) {
+            $FunctionScriptBlock = [scriptblock]::Create($FunctionDefinition.Extent.Text)
+            . $FunctionScriptBlock
+        }
+
+        $OutputLines = [System.Collections.Generic.List[string]]::new()
+        $OutputLines.Add($GlobalCategoryBulletMarker + $GlobalCategoryDataProcessingTestTitle)
+
+        $TotalTestCount = 0
+        $PassedTestCount = 0
+        $FailedTestCount = 0
+
+        # Test 1: Get-UniqueByProperty deduplication
+        $TotalTestCount++
+        $SampleItems = @(
+            @{ Identifier = 1; Title = 'First' },
+            @{ Identifier = 2; Title = 'Second' },
+            @{ Identifier = 1; Title = 'DuplicateFirst' }
+        )
+        $DeduplicationResult = $SampleItems | Get-UniqueByProperty -Property $GlobalPropertyNameIdentifier
+        if ($DeduplicationResult.List.Count -eq 2 -and $DeduplicationResult.Removed.Count -eq 1) {
+            $PassedTestCount++
+            $OutputLines.Add($GlobalIndentationWhitespace + $GlobalItemBulletMarker + 'Unique property deduplication verified successfully')
+        }
+        else {
+            $FailedTestCount++
+            $OutputLines.Add($GlobalIndentationWhitespace + $GlobalItemBulletMarker + 'Unique property deduplication verification failed')
+        }
+
+        # Test 2: Get-ObjectPropertyEntryCaseInsensitive with dictionary
+        $TotalTestCount++
+        $TestDictionary = @{ "CaseInsensitiveKey" = $GlobalSampleStringValue }
+        $DictionaryEntryResult = Get-ObjectPropertyEntryCaseInsensitive -InputObject $TestDictionary -PropertyName "caseinsensitivekey"
+        if ($null -ne $DictionaryEntryResult -and $DictionaryEntryResult.Value -eq $GlobalSampleStringValue) {
+            $PassedTestCount++
+            $OutputLines.Add($GlobalIndentationWhitespace + $GlobalItemBulletMarker + 'Dictionary case-insensitive lookup verified successfully')
+        }
+        else {
+            $FailedTestCount++
+            $OutputLines.Add($GlobalIndentationWhitespace + $GlobalItemBulletMarker + 'Dictionary case-insensitive lookup verification failed')
+        }
+
+        # Test 3: Get-ObjectPropertyEntryCaseInsensitive with PSCustomObject
+        $TotalTestCount++
+        $TestCustomObject = [PSCustomObject]@{ CustomProperty = $GlobalSampleNumberValue }
+        $CustomObjectEntryResult = Get-ObjectPropertyEntryCaseInsensitive -InputObject $TestCustomObject -PropertyName "CUSTOMPROPERTY"
+        if ($null -ne $CustomObjectEntryResult -and $CustomObjectEntryResult.Value -eq $GlobalSampleNumberValue) {
+            $PassedTestCount++
+            $OutputLines.Add($GlobalIndentationWhitespace + $GlobalItemBulletMarker + 'Custom object case-insensitive lookup verified successfully')
+        }
+        else {
+            $FailedTestCount++
+            $OutputLines.Add($GlobalIndentationWhitespace + $GlobalItemBulletMarker + 'Custom object case-insensitive lookup verification failed')
+        }
+
+        # Test 4: Test-ObjectPropertyCaseInsensitive presence check
+        $TotalTestCount++
+        $PropertyExistsResult = Test-ObjectPropertyCaseInsensitive -InputObject $TestDictionary -PropertyName "CASEINSENSITIVEKEY"
+        $PropertyMissingResult = Test-ObjectPropertyCaseInsensitive -InputObject $TestDictionary -PropertyName $GlobalPropertyMissingName
+        if ($PropertyExistsResult -and (-not $PropertyMissingResult)) {
+            $PassedTestCount++
+            $OutputLines.Add($GlobalIndentationWhitespace + $GlobalItemBulletMarker + 'Case-insensitive property presence verified successfully')
+        }
+        else {
+            $FailedTestCount++
+            $OutputLines.Add($GlobalIndentationWhitespace + $GlobalItemBulletMarker + 'Case-insensitive property presence verification failed')
+        }
+
+        # Test 5: Get-ObjectPropertyCaseInsensitive value retrieval
+        $TotalTestCount++
+        $RetrievedValue = Get-ObjectPropertyCaseInsensitive -InputObject $TestCustomObject -PropertyName "customproperty"
+        $MissingValue = Get-ObjectPropertyCaseInsensitive -InputObject $TestCustomObject -PropertyName $GlobalPropertyMissingName
+        if ($RetrievedValue -eq $GlobalSampleNumberValue -and $null -eq $MissingValue) {
+            $PassedTestCount++
+            $OutputLines.Add($GlobalIndentationWhitespace + $GlobalItemBulletMarker + 'Case-insensitive value extraction verified successfully')
+        }
+        else {
+            $FailedTestCount++
+            $OutputLines.Add($GlobalIndentationWhitespace + $GlobalItemBulletMarker + 'Case-insensitive value extraction verification failed')
+        }
+
+        # Test 6: Format-CommaSeparatedValuesCellValue scalar preservation and object compression
+        $TotalTestCount++
+        $ScalarFormatted = Format-CommaSeparatedValuesCellValue -Value $GlobalSampleStringValue
+        $ComplexFormatted = Format-CommaSeparatedValuesCellValue -Value @{ SubKey = 'SubValue' }
+        if ($ScalarFormatted -eq $GlobalSampleStringValue -and $ComplexFormatted.Contains('SubKey')) {
+            $PassedTestCount++
+            $OutputLines.Add($GlobalIndentationWhitespace + $GlobalItemBulletMarker + 'Comma separated value cell formatting verified successfully')
+        }
+        else {
+            $FailedTestCount++
+            $OutputLines.Add($GlobalIndentationWhitespace + $GlobalItemBulletMarker + 'Comma separated value cell formatting verification failed')
+        }
+
+        # Test 7: New-WrapperTag construction defaults
+        $TotalTestCount++
+        $GeneratedTag = New-WrapperTag -Type 'System.String' -ArrayItem $GlobalExpectedDefaultArrayItemState -OriginalTitle 'Original'
+        if ($GeneratedTag.Type -eq 'System.String' -and
+            $GeneratedTag.ArrayItem -eq $GlobalExpectedDefaultArrayItemState -and
+            $GeneratedTag.IsDisabled -eq $GlobalExpectedDefaultDisabledState -and
+            $GeneratedTag.IsLocked -eq $GlobalExpectedDefaultLockedState) {
+            $PassedTestCount++
+            $OutputLines.Add($GlobalIndentationWhitespace + $GlobalItemBulletMarker + 'Wrapper tag default properties verified successfully')
+        }
+        else {
+            $FailedTestCount++
+            $OutputLines.Add($GlobalIndentationWhitespace + $GlobalItemBulletMarker + 'Wrapper tag default properties verification failed')
+        }
+
+        # Test 8: Menu action key binding persistence save and reload
+        $TotalTestCount++
+        $TemporaryConfigurationPath = [System.IO.Path]::Combine([System.IO.Path]::GetTempPath(), $GlobalTemporaryConfigurationFileName)
+        $CustomKeyBindingsToSave = @{
+            Search    = 'Ctrl+Shift+F'
+            Construct = 'F6'
+        }
+        $SaveSuccess = Save-MenuActionKeyBindingsConfiguration -KeyBindings $CustomKeyBindingsToSave -ConfigurationFilePath $TemporaryConfigurationPath
+        $MenuActionKeyBindings = @{
+            Search    = 'Ctrl+F'
+            Construct = 'F5'
+        }
+        $LoadedKeyBindings = Get-MenuActionKeyBindingsConfiguration -ConfigurationFilePath $TemporaryConfigurationPath
+        if ($SaveSuccess -and $LoadedKeyBindings.Search -eq 'Ctrl+Shift+F' -and $LoadedKeyBindings.Construct -eq 'F6') {
+            $PassedTestCount++
+            $OutputLines.Add($GlobalIndentationWhitespace + $GlobalItemBulletMarker + 'Menu key bindings persistence verified successfully')
+        }
+        else {
+            $FailedTestCount++
+            $OutputLines.Add($GlobalIndentationWhitespace + $GlobalItemBulletMarker + 'Menu key bindings persistence verification failed')
+        }
+        if (Test-Path -LiteralPath $TemporaryConfigurationPath) {
+            Remove-Item -LiteralPath $TemporaryConfigurationPath -Force -ErrorAction SilentlyContinue
+        }
+
+        $OutputLines.Add($GlobalCategoryBulletMarker + $GlobalCategoryExecutionSummaryTitle)
+        $OutputLines.Add($GlobalIndentationWhitespace + $GlobalItemBulletMarker + $PassedTestCount + ' of ' + $TotalTestCount + ' unit tests passed')
+
+        return $OutputLines
+    }
+} # END function Invoke-DataProcessingFunctionTests
+
+#endregion #2 Execution Functions

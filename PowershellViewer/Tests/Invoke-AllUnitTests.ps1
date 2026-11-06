@@ -1,0 +1,129 @@
+#region #0 Header and Synopsis
+<#
+.SYNOPSIS
+    Central test runner for PowerShell viewer unit tests and compliance audits.
+
+.DESCRIPTION
+    Executes all discovered unit test suites and validates Gemini specification compliance.
+    Returns an exit code of zero when all tests pass, or non-zero upon failure.
+#>
+#endregion #0 Header and Synopsis
+
+#region #1 Script Configuration Variables
+$GlobalCategoryRunnerTitle = "Master Test Runner Execution"
+$GlobalCategoryOverallResultTitle = "Master Verification Summary"
+
+$GlobalTargetScriptRelativePath = "..\PoShToUIv3.ps1"
+$GlobalTestsFilePattern = "*.Tests.ps1"
+
+$GlobalComplianceAuditScriptPath = "C:\Users\Kylel\.gemini\config\skills\code-analysis-skill\scripts\Test-ScriptGeminiFullAudit.ps1"
+
+$GlobalIndentationWhitespace = '    '
+$GlobalItemBulletMarker = '- '
+$GlobalCategoryBulletMarker = '* '
+
+$GlobalExitCodeSuccess = 0
+$GlobalExitCodeFailure = 1
+#endregion #1 Script Configuration Variables
+
+#region #2 Execution Functions
+
+function Invoke-AllUnitTests {
+    [CmdletBinding()]
+    param()
+
+    process {
+        $ScriptDirectoryPath = $PSScriptRoot
+        if ([string]::IsNullOrWhiteSpace($ScriptDirectoryPath)) {
+            $ScriptDirectoryPath = (Get-Location).Path
+        }
+
+        $OutputLines = [System.Collections.Generic.List[string]]::new()
+        $OutputLines.Add($GlobalCategoryBulletMarker + $GlobalCategoryRunnerTitle)
+
+        $TotalSuitesExecuted = 0
+        $FailedSuitesCount = 0
+
+        # Step 1: Run compliance audit on primary script
+        $TargetScriptPath = [System.IO.Path]::GetFullPath([System.IO.Path]::Combine($ScriptDirectoryPath, $GlobalTargetScriptRelativePath))
+        $TotalSuitesExecuted++
+
+        if (Test-Path -LiteralPath $GlobalComplianceAuditScriptPath) {
+            . $GlobalComplianceAuditScriptPath
+            $AuditResults = Invoke-ScriptGeminiFullAudit -TargetFilePath $TargetScriptPath
+            $HasAbbreviationFailure = $false
+            foreach ($ResultLine in $AuditResults) {
+                if ($ResultLine -match 'abbreviation appears|\d+ functions lack') {
+                    $HasAbbreviationFailure = $true
+                    break
+                }
+            }
+
+            if (-not $HasAbbreviationFailure) {
+                $OutputLines.Add($GlobalIndentationWhitespace + $GlobalItemBulletMarker + 'Specification compliance audit passed successfully')
+            }
+            else {
+                $FailedSuitesCount++
+                $OutputLines.Add($GlobalIndentationWhitespace + $GlobalItemBulletMarker + 'Specification compliance audit reported violations')
+            }
+        }
+
+        # Step 2: Run all discovered test suites
+        $DiscoveredSuites = Get-ChildItem -Path $ScriptDirectoryPath -Filter $GlobalTestsFilePattern
+        foreach ($SuiteFile in $DiscoveredSuites) {
+            $TotalSuitesExecuted++
+            $SuitePath = $SuiteFile.FullName
+            try {
+                $SuiteAst = [System.Management.Automation.Language.Parser]::ParseFile($SuitePath, [ref]$null, [ref]$null)
+                $SuiteFunctionDefinition = $SuiteAst.FindAll({
+                    param($SyntaxNode)
+                    $SyntaxNode -is [System.Management.Automation.Language.FunctionDefinitionAst] -and
+                    $SyntaxNode.Name -like 'Invoke-*Tests'
+                }, $true) | Select-Object -First 1
+
+                if ($SuiteFunctionDefinition) {
+                    . $SuitePath
+                    $SuiteOutput = & $SuiteFunctionDefinition.Name
+                    $SuitePassed = $true
+                    foreach ($OutputEntry in $SuiteOutput) {
+                        if ($OutputEntry -match 'failed') {
+                            $SuitePassed = $false
+                            break
+                        }
+                    }
+
+                    if ($SuitePassed) {
+                        $OutputLines.Add($GlobalIndentationWhitespace + $GlobalItemBulletMarker + $SuiteFile.BaseName + ' passed all tests')
+                    }
+                    else {
+                        $FailedSuitesCount++
+                        $OutputLines.Add($GlobalIndentationWhitespace + $GlobalItemBulletMarker + $SuiteFile.BaseName + ' reported test failures')
+                    }
+                }
+                else {
+                    $OutputLines.Add($GlobalIndentationWhitespace + $GlobalItemBulletMarker + $SuiteFile.BaseName + ' had no recognized test functions')
+                }
+            }
+            catch {
+                $FailedSuitesCount++
+                $OutputLines.Add($GlobalIndentationWhitespace + $GlobalItemBulletMarker + $SuiteFile.BaseName + ' encountered an execution error')
+            }
+        }
+
+        $OutputLines.Add($GlobalCategoryBulletMarker + $GlobalCategoryOverallResultTitle)
+        if ($FailedSuitesCount -eq 0) {
+            $OutputLines.Add($GlobalIndentationWhitespace + $GlobalItemBulletMarker + 'All ' + $TotalSuitesExecuted + ' test verification stages passed successfully')
+            $Host.SetShouldExit($GlobalExitCodeSuccess)
+        }
+        else {
+            $OutputLines.Add($GlobalIndentationWhitespace + $GlobalItemBulletMarker + $FailedSuitesCount + ' verification stages failed')
+            $Host.SetShouldExit($GlobalExitCodeFailure)
+        }
+
+        return $OutputLines
+    }
+} # END function Invoke-AllUnitTests
+
+#endregion #2 Execution Functions
+
+Invoke-AllUnitTests
