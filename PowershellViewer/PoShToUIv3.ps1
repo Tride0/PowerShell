@@ -162,14 +162,37 @@ $PresetActiveHighlightColor = '#A29BFE'
 [string]$KeyBindingConflictDialogTitle = 'Keyboard Shortcut Conflict'
 [string]$KeyBindingConflictDialogMessageFormat = "The following keyboard shortcut conflict was detected:`n{0}"
 
+# Keyboard Shortcut Unbound Placeholder
+[string]$KeyboardShortcutUnboundPlaceholder = '[Unbound]'
+
+$ResolveKeyboardShortcutDisplayText = {
+    param([string]$ShortcutSequence)
+    if ([string]::IsNullOrWhiteSpace($ShortcutSequence)) {
+        return $KeyboardShortcutUnboundPlaceholder
+    }
+    return $ShortcutSequence
+}
+
 # Keyboard Shortcut Display Text
-[string]$KeyboardShortcutSearchText = $MenuActionKeyBindings.Search
-[string]$KeyboardShortcutCloseSearchText = $MenuActionKeyBindings.CloseSearch
-[string]$KeyboardShortcutNextMatchText = $MenuActionKeyBindings.NextMatch
-[string]$KeyboardShortcutPreviousMatchText = $MenuActionKeyBindings.PreviousMatch
-[string]$KeyboardShortcutToggleRegularExpressionText = $MenuActionKeyBindings.ToggleRegularExpression
-[string]$KeyboardShortcutAlternateBehaviorText = "SHIFT: Alternate Behavior"
-[string]$KeyboardShortcutSwapPositionsText = "SHIFT: Swap positions"
+[string]$KeyboardShortcutSearchText = & $ResolveKeyboardShortcutDisplayText $MenuActionKeyBindings.Search
+[string]$KeyboardShortcutCloseSearchText = & $ResolveKeyboardShortcutDisplayText $MenuActionKeyBindings.CloseSearch
+[string]$KeyboardShortcutNextMatchText = & $ResolveKeyboardShortcutDisplayText $MenuActionKeyBindings.NextMatch
+[string]$KeyboardShortcutPreviousMatchText = & $ResolveKeyboardShortcutDisplayText $MenuActionKeyBindings.PreviousMatch
+[string]$KeyboardShortcutToggleRegularExpressionText = & $ResolveKeyboardShortcutDisplayText $MenuActionKeyBindings.ToggleRegularExpression
+[string]$KeyboardShortcutAlternateBehaviorText = & $ResolveKeyboardShortcutDisplayText $MenuActionKeyBindings.AlternateBehavior
+[string]$KeyboardShortcutSwapPositionsText = & $ResolveKeyboardShortcutDisplayText $MenuActionKeyBindings.SwapPositions
+[string]$KeyboardShortcutAlternateBehaviorDisplayText = "$($KeyboardShortcutAlternateBehaviorText): Alternate Behavior"
+[string]$KeyboardShortcutSwapPositionsDisplayText = "$($KeyboardShortcutSwapPositionsText): Swap positions"
+[string]$KeyboardShortcutCopyText = & $ResolveKeyboardShortcutDisplayText $MenuActionKeyBindings.Copy
+[string]$KeyboardShortcutPasteText = & $ResolveKeyboardShortcutDisplayText $MenuActionKeyBindings.Paste
+[string]$KeyboardShortcutClearText = & $ResolveKeyboardShortcutDisplayText $MenuActionKeyBindings.Clear
+[string]$KeyboardShortcutRandomizeText = & $ResolveKeyboardShortcutDisplayText $MenuActionKeyBindings.Randomize
+[string]$KeyboardShortcutLockText = & $ResolveKeyboardShortcutDisplayText $MenuActionKeyBindings.Lock
+[string]$KeyboardShortcutDisableText = & $ResolveKeyboardShortcutDisplayText $MenuActionKeyBindings.Disable
+[string]$KeyboardShortcutDeleteText = & $ResolveKeyboardShortcutDisplayText $MenuActionKeyBindings.Delete
+[string]$KeyboardShortcutConstructText = & $ResolveKeyboardShortcutDisplayText $MenuActionKeyBindings.Construct
+[string]$KeyboardShortcutQuickSetSaveText = & $ResolveKeyboardShortcutDisplayText $MenuActionKeyBindings.QuickSetSave
+[string]$KeyboardShortcutQuickSetRefreshText = & $ResolveKeyboardShortcutDisplayText $MenuActionKeyBindings.QuickSetRefresh
 
 # Shared User Interface Configuration Values
 [hashtable]$UserInterfaceConfiguration = @{
@@ -284,9 +307,9 @@ $PasteButtonNameSuffix = 'PasteButton'
 
 # User Interface Element Headers, Icons, and Tool Tips
 $MinimizeMaximizeButtonMaximizedIcon = '🔽'
-$MinimizeMaximizeButtonMaximizedToolTip = "Minimize`nSHIFT: Alternate Behavior"
+$MinimizeMaximizeButtonMaximizedToolTip = "Minimize`n$KeyboardShortcutAlternateBehaviorDisplayText"
 $MinimizeMaximizeButtonMinimizedIcon = '🔼'
-$MinimizeMaximizeButtonMinimizedToolTip = "Maximize`nSHIFT: Alternate Behavior"
+$MinimizeMaximizeButtonMinimizedToolTip = "Maximize`n$KeyboardShortcutAlternateBehaviorDisplayText"
 
 $AddArrayItemButtonIcon = '➕'
 $AddArrayItemButtonToolTip = "Add a new item to this array"
@@ -377,26 +400,26 @@ $ButtonMenuToolTip = "More actions"
 
 $ConstructButtonHeader = 'Construct'
 $ConstructButtonIcon = '🔨'
-$ConstructButtonToolTip = "Construct Object"
+$ConstructButtonToolTip = "Construct Object ($KeyboardShortcutConstructText)"
 $ConstructButtonAllToolTip = "Construct every object in this array"
 
 $DragHandleIcon = '☰'
-$DragHandleToolTip = "Drag to reorder`nSHIFT: Swap positions"
+$DragHandleToolTip = "Drag to reorder`n$KeyboardShortcutSwapPositionsDisplayText"
 
 $SearchButtonHeader = 'Search'
 $SearchButtonIcon = '🔍'
-$SearchButtonToolTip = "Search (Ctrl+F)"
-$SearchButtonToolTipActive = "Close Search (Ctrl+F)"
+$SearchButtonToolTip = "Search ($KeyboardShortcutSearchText)"
+$SearchButtonToolTipActive = "Close Search ($KeyboardShortcutCloseSearchText)"
 $SearchBarIcon = '🔍 '
 $SearchCloseButtonHeader = '✖'
-$SearchCloseButtonToolTip = "Close Search (Esc)"
+$SearchCloseButtonToolTip = "Close Search ($KeyboardShortcutCloseSearchText)"
 $SearchNextButtonHeader = '▼'
-$SearchNextButtonToolTip = "Next match (Enter)"
+$SearchNextButtonToolTip = "Next match ($KeyboardShortcutNextMatchText)"
 $SearchPreviousButtonHeader = '▲'
-$SearchPreviousButtonToolTip = "Previous match (Shift+Enter)"
+$SearchPreviousButtonToolTip = "Previous match ($KeyboardShortcutPreviousMatchText)"
 $SearchRegularExpressionButtonHeader = '.*'
-$SearchRegularExpressionButtonToolTipEnabled = "Regex Mode: ON (Alt+R to toggle)"
-$SearchRegularExpressionButtonToolTipDisabled = "Regex Mode: OFF (Literal String - Alt+R to toggle)"
+$SearchRegularExpressionButtonToolTipEnabled = "Regular Expression Mode: ON ($KeyboardShortcutToggleRegularExpressionText to toggle)"
+$SearchRegularExpressionButtonToolTipDisabled = "Regular Expression Mode: OFF (Literal String - $KeyboardShortcutToggleRegularExpressionText to toggle)"
 $SearchActionsButtonHeader = '⚡ Actions ▾'
 $SearchActionsButtonToolTip = "Actions on Matches"
 $SearchActionShowMatchesHeader = '👁️  Show Matches'
@@ -432,10 +455,10 @@ $QuickSetSetMenuIcon = '📁'
 $QuickSetSetMenuToolTip = "Load a saved QuickSet"
 $QuickSetRefreshButtonHeader = 'Refresh'
 $QuickSetRefreshButtonIcon = '🔄'
-$QuickSetRefreshButtonToolTip = "Reload the list of saved QuickSets from disk"
+$QuickSetRefreshButtonToolTip = "Reload the list of saved QuickSets from disk ($KeyboardShortcutQuickSetRefreshText)"
 $QuickSetSaveButtonHeader = 'Save'
 $QuickSetSaveButtonIcon = '💾'
-$QuickSetSaveButtonToolTip = "Save changes to the active QuickSet`nLoad a QuickSet first"
+$QuickSetSaveButtonToolTip = "Save changes to the active QuickSet ($KeyboardShortcutQuickSetSaveText)`nLoad a QuickSet first"
 $QuickSetRenameButtonHeader = 'Rename'
 $QuickSetRenameButtonIcon = '✏️'
 $QuickSetRenameButtonToolTip = "Rename the active QuickSet`nLoad a QuickSet first"
@@ -933,11 +956,25 @@ function Get-MenuActionKeyBindingsConfiguration {
                         $MenuActionKeyBindings[$Property.Name] = $PropertyValue
                     }
                 }
-                $script:KeyboardShortcutSearchText = $MenuActionKeyBindings.Search
-                $script:KeyboardShortcutCloseSearchText = $MenuActionKeyBindings.CloseSearch
-                $script:KeyboardShortcutNextMatchText = $MenuActionKeyBindings.NextMatch
-                $script:KeyboardShortcutPreviousMatchText = $MenuActionKeyBindings.PreviousMatch
-                $script:KeyboardShortcutToggleRegularExpressionText = $MenuActionKeyBindings.ToggleRegularExpression
+                $script:KeyboardShortcutSearchText = & $ResolveKeyboardShortcutDisplayText $MenuActionKeyBindings.Search
+                $script:KeyboardShortcutCloseSearchText = & $ResolveKeyboardShortcutDisplayText $MenuActionKeyBindings.CloseSearch
+                $script:KeyboardShortcutNextMatchText = & $ResolveKeyboardShortcutDisplayText $MenuActionKeyBindings.NextMatch
+                $script:KeyboardShortcutPreviousMatchText = & $ResolveKeyboardShortcutDisplayText $MenuActionKeyBindings.PreviousMatch
+                $script:KeyboardShortcutToggleRegularExpressionText = & $ResolveKeyboardShortcutDisplayText $MenuActionKeyBindings.ToggleRegularExpression
+                $script:KeyboardShortcutAlternateBehaviorText = & $ResolveKeyboardShortcutDisplayText $MenuActionKeyBindings.AlternateBehavior
+                $script:KeyboardShortcutSwapPositionsText = & $ResolveKeyboardShortcutDisplayText $MenuActionKeyBindings.SwapPositions
+                $script:KeyboardShortcutAlternateBehaviorDisplayText = "$($script:KeyboardShortcutAlternateBehaviorText): Alternate Behavior"
+                $script:KeyboardShortcutSwapPositionsDisplayText = "$($script:KeyboardShortcutSwapPositionsText): Swap positions"
+                $script:KeyboardShortcutCopyText = & $ResolveKeyboardShortcutDisplayText $MenuActionKeyBindings.Copy
+                $script:KeyboardShortcutPasteText = & $ResolveKeyboardShortcutDisplayText $MenuActionKeyBindings.Paste
+                $script:KeyboardShortcutClearText = & $ResolveKeyboardShortcutDisplayText $MenuActionKeyBindings.Clear
+                $script:KeyboardShortcutRandomizeText = & $ResolveKeyboardShortcutDisplayText $MenuActionKeyBindings.Randomize
+                $script:KeyboardShortcutLockText = & $ResolveKeyboardShortcutDisplayText $MenuActionKeyBindings.Lock
+                $script:KeyboardShortcutDisableText = & $ResolveKeyboardShortcutDisplayText $MenuActionKeyBindings.Disable
+                $script:KeyboardShortcutDeleteText = & $ResolveKeyboardShortcutDisplayText $MenuActionKeyBindings.Delete
+                $script:KeyboardShortcutConstructText = & $ResolveKeyboardShortcutDisplayText $MenuActionKeyBindings.Construct
+                $script:KeyboardShortcutQuickSetSaveText = & $ResolveKeyboardShortcutDisplayText $MenuActionKeyBindings.QuickSetSave
+                $script:KeyboardShortcutQuickSetRefreshText = & $ResolveKeyboardShortcutDisplayText $MenuActionKeyBindings.QuickSetRefresh
             }
         }
         catch {
