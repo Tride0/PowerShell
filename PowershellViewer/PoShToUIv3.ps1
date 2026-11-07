@@ -565,6 +565,29 @@ $script:ConstructedObject = $null
 [string]$StatusMessageMissingParametersPrefix = 'Missing parameters: '
 [string]$ConstructorMissingParameterBorderBrush = '#F38BA8'
 
+# Constructed Object Viewer Definitions
+[string]$ObjectMenuHeader = 'ObjectMenu'
+[string]$ObjectMenuHeaderRefresh = '_Refresh'
+[string]$ObjectMenuHeaderCopy = '_Copy'
+[string]$ObjectMenuHeaderExport = '_Export'
+[string]$ConstructedViewerPropertiesHeader = 'Properties'
+[string]$ConstructedViewerMethodsHeader = 'Methods'
+[string]$ConstructedViewerInvokeButtonText = '▶ Invoke'
+[string]$ConstructedViewerReturnDrawerHeader = 'Return Result'
+[string]$ConstructedViewerReadOnlyIndicator = '(Read-Only)'
+[string]$ConstructedViewerVoidReturnText = '(Void - Method executed successfully)'
+[string]$ConstructedViewerHeaderPrefix = 'Constructed: '
+[string]$ObjectViewerPropertyRowBorderBrush = '#313244'
+[string]$ObjectViewerMethodRowBorderBrush = '#45475A'
+[string]$ObjectViewerReturnDrawerBackgroundBrush = '#181825'
+[string]$ObjectViewerMethodButtonBackgroundBrush = '#89B4FA'
+[string]$ObjectViewerMethodButtonForegroundBrush = '#11111B'
+
+$script:ConstructedObjectViewerStackPanel = $null
+$script:ConstructedObjectPropertiesContainer = $null
+$script:ConstructedObjectMethodsContainer = $null
+$script:ConstructedObjectReturnDrawer = $null
+
 #endregion #0 Variables
 
 
@@ -2236,6 +2259,11 @@ function New-BasePasswordBox {
     return (New-BaseControl -TargetType ([System.Windows.Controls.PasswordBox]) -FunctionName 'New-BasePasswordBox' -Parameters $Parameters)
 } # END function New-BasePasswordBox
 
+function New-BaseExpander {
+    param( [hashtable]$Parameters = @{} )
+    return (New-BaseControl -TargetType ([System.Windows.Controls.Expander]) -FunctionName 'New-BaseExpander' -Parameters $Parameters)
+} # END function New-BaseExpander
+
 #endregion #2 Base User Interface Control Elements
 
 #endregion #1 Base User Interface Controls
@@ -2621,6 +2649,7 @@ function Build-Object {
         Update-StatusBarStatus -StatusText $StatusMessageConstructSuccess -ErrorCount 0
         Update-StatusBarDuration -DurationMilliseconds $ElapsedMilliseconds
 
+        New-ConstructedObjectViewer -TargetObject $ConstructedInstance
         Set-ConstructedObjectViewerPaneVisibility -IsVisible $true
     }
 
@@ -11175,6 +11204,478 @@ function Clear-FormItemModificationIndicators {
     Update-StatusBarQuickSet
     Stop-FunctionMeasurement -FunctionName 'Clear-FormItemModificationIndicators'
 } # END function Clear-FormItemModificationIndicators
+
+function Show-ConstructedObjectMethodReturn {
+    param(
+        [Parameter(Mandatory)][string]$MethodName,
+        $ResultValue
+    )
+    Start-FunctionMeasurement -FunctionName 'Show-ConstructedObjectMethodReturn'
+    if (-not $script:ConstructedObjectReturnDrawer) {
+        Stop-FunctionMeasurement -FunctionName 'Show-ConstructedObjectMethodReturn'
+        return
+    }
+
+    $DisplayText = if ($null -eq $ResultValue) {
+        $ConstructedViewerVoidReturnText
+    }
+    elseif ($ResultValue -is [string]) {
+        $ResultValue
+    }
+    else {
+        try {
+            ConvertTo-Json -InputObject $ResultValue -Depth 4 -ErrorAction Stop
+        }
+        catch {
+            $ResultValue.ToString()
+        }
+    }
+
+    $script:ConstructedObjectReturnDrawer.Text = "[$([DateTime]::Now.ToString('HH:mm:ss'))] $($MethodName):`n$($DisplayText)"
+
+    $ParentExpander = Find-ObjectWhere -Object ([ref]$script:ConstructedObjectReturnDrawer) -FindWhere {
+        $_ -is [System.Windows.Controls.Expander]
+    } -DigProperties 'Parent' -FindMax 1
+    if ($ParentExpander -is [array]) { $ParentExpander = $ParentExpander[0] }
+    if ($ParentExpander) {
+        $ParentExpander.IsExpanded = $true
+    }
+
+    Stop-FunctionMeasurement -FunctionName 'Show-ConstructedObjectMethodReturn'
+} # END function Show-ConstructedObjectMethodReturn
+
+function Invoke-ConstructedObjectMethod {
+    param(
+        [Parameter(Mandatory)][System.Reflection.MethodInfo]$MethodInfo,
+        [hashtable]$ParameterInputs = @{}
+    )
+    Start-FunctionMeasurement -FunctionName 'Invoke-ConstructedObjectMethod'
+    if (-not $script:ConstructedObject) {
+        Stop-FunctionMeasurement -FunctionName 'Invoke-ConstructedObjectMethod'
+        return
+    }
+
+    $ExecutionStopwatch = [System.Diagnostics.Stopwatch]::StartNew()
+    $ArgumentList = [System.Collections.Generic.List[object]]::new()
+
+    foreach ($Key in $ParameterInputs.Keys) {
+        $InputEntry = $ParameterInputs[$Key]
+        $RawText = $InputEntry.TextBox.Text
+        $ConvertedArgument = Convert-ValueToParameterType -InputValue $RawText -TargetType $InputEntry.ParameterType
+        $ArgumentList.Add($ConvertedArgument)
+    }
+
+    try {
+        $InvocationResult = $MethodInfo.Invoke($script:ConstructedObject, $ArgumentList.ToArray())
+        $ExecutionStopwatch.Stop()
+        Update-StatusBarDuration -DurationMilliseconds $ExecutionStopwatch.Elapsed.TotalMilliseconds
+        Update-StatusBarStatus -StatusText "Executed $($MethodInfo.Name)" -ErrorCount 0
+
+        Show-ConstructedObjectMethodReturn -MethodName $MethodInfo.Name -ResultValue $InvocationResult
+    }
+    catch {
+        $ExecutionStopwatch.Stop()
+        Add-ScriptExecutionError -Context 'Invoke-ConstructedObjectMethod' -ErrorRecord $_
+        Update-StatusBarStatus -StatusText "Error in $($MethodInfo.Name)" -ErrorCount 1
+        Show-ConstructedObjectMethodReturn -MethodName $MethodInfo.Name -ResultValue "Error: $($_.Exception.Message)"
+    }
+
+    Stop-FunctionMeasurement -FunctionName 'Invoke-ConstructedObjectMethod'
+} # END function Invoke-ConstructedObjectMethod
+
+function Update-ConstructedObjectPropertiesView {
+    Start-FunctionMeasurement -FunctionName 'Update-ConstructedObjectPropertiesView'
+    if ($script:ConstructedObject) {
+        New-ConstructedObjectViewer -TargetObject $script:ConstructedObject
+        Update-StatusBarStatus -StatusText 'Properties refreshed' -ErrorCount 0
+    }
+    Stop-FunctionMeasurement -FunctionName 'Update-ConstructedObjectPropertiesView'
+} # END function Update-ConstructedObjectPropertiesView
+
+function New-ConstructedObjectViewer {
+    param([Parameter(Mandatory)]$TargetObject)
+    Start-FunctionMeasurement -FunctionName 'New-ConstructedObjectViewer'
+
+    if (-not $script:ConstructedObjectViewerContainer) {
+        Stop-FunctionMeasurement -FunctionName 'New-ConstructedObjectViewer'
+        return
+    }
+
+    $ViewerStackPanel = Find-ObjectWhere -Object ([ref]$script:ConstructedObjectViewerContainer) -FindWhere {
+        $_.Name -eq $ConstructedObjectViewerStackPanelName
+    } -FindMax 1
+    if ($ViewerStackPanel -is [array]) { $ViewerStackPanel = $ViewerStackPanel[0] }
+    $ResolvedViewerStackPanel = Resolve-TargetElement $ViewerStackPanel
+    if (-not $ResolvedViewerStackPanel) {
+        Stop-FunctionMeasurement -FunctionName 'New-ConstructedObjectViewer'
+        return
+    }
+
+    $ResolvedViewerStackPanel.Children.Clear()
+
+    $TargetObjectType = $TargetObject.GetType()
+
+    # Section 1: Header Bar with ObjectMenu
+    $HeaderBarDockPanel = New-BaseDockPanel @{
+        Name          = 'Constructed_Object_Viewer_Header_Dock'
+        Background    = $StatusBarDefaultBackgroundBrush
+        LastChildFill = $true
+        Margin        = 2
+    }
+
+    $ObjectMenuBar = New-BaseMenu @{
+        Name                = 'Constructed_Object_Menu_Bar'
+        Background          = 'Transparent'
+        Foreground          = $StatusBarTextForegroundBrush
+        HorizontalAlignment = 'Right'
+    }
+    [System.Windows.Controls.DockPanel]::SetDock($ObjectMenuBar, [System.Windows.Controls.Dock]::Right)
+
+    $ObjectMenuItemRoot = New-BaseMenuItem @{
+        Header = $ObjectMenuHeader
+    }
+
+    # Refresh
+    $RefreshMenuItem = New-BaseMenuItem @{
+        Header = $ObjectMenuHeaderRefresh
+    }
+    $RefreshMenuItem.Add_Click({
+        Update-ConstructedObjectPropertiesView
+    })
+    [void]$ObjectMenuItemRoot.Items.Add($RefreshMenuItem)
+
+    # Copy
+    $CopyMenuItem = New-BaseMenuItem @{
+        Header = $ObjectMenuHeaderCopy
+    }
+    $CopyMenuItem.Add_Click({
+        if ($script:ConstructedObject) {
+            try {
+                $SerializedJson = ConvertTo-Json -InputObject $script:ConstructedObject -Depth 5 -ErrorAction Stop
+                [System.Windows.Clipboard]::SetText($SerializedJson)
+            }
+            catch {
+                [System.Windows.Clipboard]::SetText([string]$script:ConstructedObject)
+            }
+        }
+    })
+    [void]$ObjectMenuItemRoot.Items.Add($CopyMenuItem)
+
+    # Export
+    $ExportMenuItem = New-BaseMenuItem @{
+        Header = $ObjectMenuHeaderExport
+    }
+    $ExportMenuItem.Add_Click({
+        if ($script:ConstructedObject) {
+            $SaveDialog = [Microsoft.Win32.SaveFileDialog]::new()
+            $SaveDialog.Filter = 'JSON files (*.json)|*.json|All files (*.*)|*.*'
+            $SaveDialog.FileName = "$($TargetObjectType.Name).json"
+            if ($SaveDialog.ShowDialog() -eq $true) {
+                $SerializedJson = ConvertTo-Json -InputObject $script:ConstructedObject -Depth 10
+                Set-Content -LiteralPath $SaveDialog.FileName -Value $SerializedJson -Encoding UTF8
+            }
+        }
+    })
+    [void]$ObjectMenuItemRoot.Items.Add($ExportMenuItem)
+
+    [void]$ObjectMenuBar.Items.Add($ObjectMenuItemRoot)
+    [void]$HeaderBarDockPanel.Children.Add($ObjectMenuBar)
+
+    # Header Title
+    $ViewerTitleTextBlock = New-BaseTextBlock @{
+        Name                = 'Constructed_Object_Viewer_Title'
+        Text                = "$($ConstructedViewerHeaderPrefix)$($TargetObjectType.Name)"
+        Foreground          = $StatusBarTextForegroundBrush
+        FontWeight          = 'Bold'
+        FontSize            = 13
+        VerticalAlignment   = 'Center'
+        Margin              = 4
+    }
+    [void]$HeaderBarDockPanel.Children.Add($ViewerTitleTextBlock)
+
+    [void]$ResolvedViewerStackPanel.Children.Add($HeaderBarDockPanel)
+
+    # Section 2: Collapsible Properties Section
+    $PropertiesList = @($TargetObjectType.GetProperties([System.Reflection.BindingFlags]'Public,Instance') | Sort-Object Name)
+    $PropertiesExpander = New-BaseExpander @{
+        Name        = 'Constructed_Object_Properties_Expander'
+        Header      = "$($ConstructedViewerPropertiesHeader) ($($PropertiesList.Count))"
+        IsExpanded  = $true
+        Foreground  = $StatusBarTextForegroundBrush
+        FontWeight  = 'Bold'
+        Margin      = 2
+    }
+
+    $PropertiesStackPanel = New-BaseStackPanel @{
+        Name        = 'Constructed_Object_Properties_Stack_Panel'
+        Orientation = 'Vertical'
+        Margin      = 2
+    }
+    $script:ConstructedObjectPropertiesContainer = $PropertiesStackPanel
+
+    foreach ($PropertyInfo in $PropertiesList) {
+        $PropertyRowBorder = New-BaseBorder @{
+            BorderBrush     = $ObjectViewerPropertyRowBorderBrush
+            BorderThickness = 1
+            CornerRadius    = 2
+            Margin          = 1
+            Padding         = 2
+        }
+
+        $PropertyRowDock = New-BaseDockPanel @{
+            LastChildFill = $true
+        }
+
+        $PropertyLabelStack = New-BaseStackPanel @{
+            Orientation         = 'Horizontal'
+            VerticalAlignment   = 'Center'
+            Width               = 160
+        }
+        [System.Windows.Controls.DockPanel]::SetDock($PropertyLabelStack, [System.Windows.Controls.Dock]::Left)
+
+        $PropertyNameBlock = New-BaseTextBlock @{
+            Text        = $PropertyInfo.Name
+            Foreground  = $ControlForegroundLightColor
+            FontWeight  = 'Bold'
+            FontSize    = 11
+            Margin      = 2
+        }
+        [void]$PropertyLabelStack.Children.Add($PropertyNameBlock)
+
+        $PropertyTypeBlock = New-BaseTextBlock @{
+            Text        = "[$($PropertyInfo.PropertyType.Name)]"
+            Foreground  = $ControlForegroundMutedColor
+            FontSize    = 10
+            Margin      = 2
+        }
+        [void]$PropertyLabelStack.Children.Add($PropertyTypeBlock)
+
+        [void]$PropertyRowDock.Children.Add($PropertyLabelStack)
+
+        $CurrentPropertyValue = $null
+        try {
+            if ($PropertyInfo.CanRead -and $PropertyInfo.GetIndexParameters().Count -eq 0) {
+                $CurrentPropertyValue = $PropertyInfo.GetValue($TargetObject, $null)
+            }
+        }
+        catch {
+            $CurrentPropertyValue = '(Unable to read)'
+        }
+
+        if ($PropertyInfo.CanWrite) {
+            $PropertyValueBox = New-BaseTextBox @{
+                Text                = if ($null -ne $CurrentPropertyValue) { [string]$CurrentPropertyValue } else { '' }
+                Foreground          = $ControlForegroundLightColor
+                Background          = $StatusBarDefaultBackgroundBrush
+                BorderBrush         = $ObjectViewerPropertyRowBorderBrush
+                BorderThickness     = 1
+                FontSize            = 11
+                Margin              = 2
+                VerticalAlignment   = 'Center'
+            }
+
+            $TargetProperty = $PropertyInfo
+            $PropertyValueBox.Add_LostFocus({
+                param($Sender, $RoutedEventArgs)
+                if ($script:ConstructedObject) {
+                    try {
+                        $NewConvertedValue = Convert-ValueToParameterType -InputValue $Sender.Text -TargetType $TargetProperty.PropertyType
+                        $TargetProperty.SetValue($script:ConstructedObject, $NewConvertedValue, $null)
+                        Update-StatusBarStatus -StatusText "Updated $($TargetProperty.Name)" -ErrorCount 0
+                    }
+                    catch {
+                        Add-ScriptExecutionError -Context 'ConstructedObjectPropertyUpdate' -ErrorRecord $_
+                        Update-StatusBarStatus -StatusText "Error updating $($TargetProperty.Name)" -ErrorCount 1
+                    }
+                }
+            })
+
+            [void]$PropertyRowDock.Children.Add($PropertyValueBox)
+        }
+        else {
+            $ReadOnlyDisplayStack = New-BaseStackPanel @{
+                Orientation       = 'Horizontal'
+                VerticalAlignment = 'Center'
+            }
+
+            $PropertyValueBlock = New-BaseTextBlock @{
+                Text       = if ($null -ne $CurrentPropertyValue) { [string]$CurrentPropertyValue } else { '' }
+                Foreground = $ControlForegroundMutedColor
+                FontSize   = 11
+                Margin     = 2
+            }
+            [void]$ReadOnlyDisplayStack.Children.Add($PropertyValueBlock)
+
+            $ReadOnlyTag = New-BaseTextBlock @{
+                Text       = $ConstructedViewerReadOnlyIndicator
+                Foreground = $ControlForegroundMutedColor
+                FontSize   = 9
+                Margin     = 4
+            }
+            [void]$ReadOnlyDisplayStack.Children.Add($ReadOnlyTag)
+
+            [void]$PropertyRowDock.Children.Add($ReadOnlyDisplayStack)
+        }
+
+        $PropertyRowBorder.Child = $PropertyRowDock
+        [void]$PropertiesStackPanel.Children.Add($PropertyRowBorder)
+    }
+
+    $PropertiesExpander.Content = $PropertiesStackPanel
+    [void]$ResolvedViewerStackPanel.Children.Add($PropertiesExpander)
+
+    # Section 3: Collapsible Methods Action Drawer
+    $MethodsList = @($TargetObjectType.GetMethods([System.Reflection.BindingFlags]'Public,Instance') | Where-Object {
+        -not $_.IsSpecialName -and $_.DeclaringType -ne [object]
+    } | Sort-Object Name)
+
+    $MethodsExpander = New-BaseExpander @{
+        Name        = 'Constructed_Object_Methods_Expander'
+        Header      = "$($ConstructedViewerMethodsHeader) ($($MethodsList.Count))"
+        IsExpanded  = $false
+        Foreground  = $StatusBarTextForegroundBrush
+        FontWeight  = 'Bold'
+        Margin      = 2
+    }
+
+    $MethodsStackPanel = New-BaseStackPanel @{
+        Name        = 'Constructed_Object_Methods_Stack_Panel'
+        Orientation = 'Vertical'
+        Margin      = 2
+    }
+    $script:ConstructedObjectMethodsContainer = $MethodsStackPanel
+
+    foreach ($MethodInfo in $MethodsList) {
+        $MethodParameters = $MethodInfo.GetParameters()
+        $ParameterSignatureList = @($MethodParameters | ForEach-Object { "$($_.ParameterType.Name) $($_.Name)" }) -join ', '
+        $FullSignatureText = "$($MethodInfo.ReturnType.Name) $($MethodInfo.Name)($ParameterSignatureList)"
+
+        $MethodRowBorder = New-BaseBorder @{
+            BorderBrush     = $ObjectViewerMethodRowBorderBrush
+            BorderThickness = 1
+            CornerRadius    = 2
+            Margin          = 1
+            Padding         = 3
+        }
+
+        $MethodRowStack = New-BaseStackPanel @{
+            Orientation = 'Vertical'
+        }
+
+        $MethodHeaderDock = New-BaseDockPanel @{
+            LastChildFill = $true
+        }
+
+        $InvokeButton = New-BaseButton @{
+            Content             = $ConstructedViewerInvokeButtonText
+            Background          = [System.Windows.Media.BrushConverter]::new().ConvertFromString($ObjectViewerMethodButtonBackgroundBrush)
+            Foreground          = [System.Windows.Media.BrushConverter]::new().ConvertFromString($ObjectViewerMethodButtonForegroundBrush)
+            FontWeight          = 'Bold'
+            FontSize            = 10
+            Height              = 20
+            Padding             = 4
+            Margin              = 2
+            VerticalAlignment   = 'Center'
+        }
+        [System.Windows.Controls.DockPanel]::SetDock($InvokeButton, [System.Windows.Controls.Dock]::Right)
+        [void]$MethodHeaderDock.Children.Add($InvokeButton)
+
+        $MethodSignatureBlock = New-BaseTextBlock @{
+            Text              = $FullSignatureText
+            Foreground        = $ControlForegroundLightColor
+            FontWeight        = 'Bold'
+            FontSize          = 11
+            VerticalAlignment = 'Center'
+            Margin            = 2
+        }
+        [void]$MethodHeaderDock.Children.Add($MethodSignatureBlock)
+
+        [void]$MethodRowStack.Children.Add($MethodHeaderDock)
+
+        $ParameterInputControls = [ordered]@{}
+        if ($MethodParameters.Count -gt 0) {
+            $ParametersInputStack = New-BaseStackPanel @{
+                Orientation = 'Vertical'
+                Margin      = 2
+            }
+            foreach ($MethodParameter in $MethodParameters) {
+                $ParameterInputDock = New-BaseDockPanel @{
+                    Margin        = 1
+                    LastChildFill = $true
+                }
+
+                $ParameterNameLabel = New-BaseTextBlock @{
+                    Text              = "$($MethodParameter.Name) ($($MethodParameter.ParameterType.Name)):"
+                    Foreground        = $ControlForegroundMutedColor
+                    FontSize          = 10
+                    Width             = 120
+                    VerticalAlignment = 'Center'
+                }
+                [System.Windows.Controls.DockPanel]::SetDock($ParameterNameLabel, [System.Windows.Controls.Dock]::Left)
+                [void]$ParameterInputDock.Children.Add($ParameterNameLabel)
+
+                $ParameterInputBox = New-BaseTextBox @{
+                    Text            = ''
+                    Foreground      = $ControlForegroundLightColor
+                    Background      = $StatusBarDefaultBackgroundBrush
+                    BorderBrush     = $ObjectViewerPropertyRowBorderBrush
+                    BorderThickness = 1
+                    FontSize        = 10
+                    Margin          = 1
+                }
+                $ParameterInputControls[$MethodParameter.Name] = [PSCustomObject]@{
+                    TextBox       = $ParameterInputBox
+                    ParameterType = $MethodParameter.ParameterType
+                }
+                [void]$ParameterInputDock.Children.Add($ParameterInputBox)
+
+                [void]$ParametersInputStack.Children.Add($ParameterInputDock)
+            }
+            [void]$MethodRowStack.Children.Add($ParametersInputStack)
+        }
+
+        $TargetMethod = $MethodInfo
+        $CapturedInputs = $ParameterInputControls
+        $InvokeButton.Add_Click({
+            param($Sender, $RoutedEventArgs)
+            Invoke-ConstructedObjectMethod -MethodInfo $TargetMethod -ParameterInputs $CapturedInputs
+        })
+
+        $MethodRowBorder.Child = $MethodRowStack
+        [void]$MethodsStackPanel.Children.Add($MethodRowBorder)
+    }
+
+    $MethodsExpander.Content = $MethodsStackPanel
+    [void]$ResolvedViewerStackPanel.Children.Add($MethodsExpander)
+
+    # Section 4: Return Drawer Container (at bottom of pane)
+    $ReturnExpander = New-BaseExpander @{
+        Name        = 'Constructed_Object_Return_Drawer_Expander'
+        Header      = $ConstructedViewerReturnDrawerHeader
+        IsExpanded  = $false
+        Foreground  = $StatusBarTextForegroundBrush
+        FontWeight  = 'Bold'
+        Margin      = 2
+    }
+
+    $script:ConstructedObjectReturnDrawer = New-BaseTextBox @{
+        Name            = 'Constructed_Object_Return_Drawer_Text'
+        Text            = ''
+        IsReadOnly      = $true
+        TextWrapping    = 'Wrap'
+        AcceptsReturn   = $true
+        MaxHeight       = 200
+        VerticalScrollBarVisibility = 'Auto'
+        Background      = [System.Windows.Media.BrushConverter]::new().ConvertFromString($ObjectViewerReturnDrawerBackgroundBrush)
+        Foreground      = $ControlForegroundLightColor
+        FontSize        = 11
+        Padding         = 4
+    }
+    $ReturnExpander.Content = $script:ConstructedObjectReturnDrawer
+    [void]$ResolvedViewerStackPanel.Children.Add($ReturnExpander)
+
+    Stop-FunctionMeasurement -FunctionName 'New-ConstructedObjectViewer'
+} # END function New-ConstructedObjectViewer
 
 function Set-ConstructedObjectViewerPaneVisibility {
     param([Parameter(Mandatory)][bool]$IsVisible)
