@@ -582,6 +582,7 @@ $script:ConstructedObject = $null
 [string]$ObjectViewerReturnDrawerBackgroundBrush = '#181825'
 [string]$ObjectViewerMethodButtonBackgroundBrush = '#89B4FA'
 [string]$ObjectViewerMethodButtonForegroundBrush = '#11111B'
+[int]$MaximumJsonSerializationDepth = 100
 
 $script:ConstructedObjectViewerStackPanel = $null
 $script:ConstructedObjectPropertiesContainer = $null
@@ -11224,7 +11225,7 @@ function Show-ConstructedObjectMethodReturn {
     }
     else {
         try {
-            ConvertTo-Json -InputObject $ResultValue -Depth 4 -ErrorAction Stop
+            ConvertTo-Json -InputObject $ResultValue -Depth $MaximumJsonSerializationDepth -ErrorAction Stop
         }
         catch {
             $ResultValue.ToString()
@@ -11267,6 +11268,19 @@ function Invoke-ConstructedObjectMethod {
 
     try {
         $InvocationResult = $MethodInfo.Invoke($script:ConstructedObject, $ArgumentList.ToArray())
+        if ($InvocationResult -is [System.Threading.Tasks.Task]) {
+            $InvocationResult.GetAwaiter().GetResult()
+            $TaskType = $InvocationResult.GetType()
+            if ($TaskType.IsGenericType) {
+                $ResultProperty = $TaskType.GetProperty('Result')
+                if ($ResultProperty) {
+                    $InvocationResult = $ResultProperty.GetValue($InvocationResult, $null)
+                }
+            }
+            else {
+                $InvocationResult = $null
+            }
+        }
         $ExecutionStopwatch.Stop()
         Update-StatusBarDuration -DurationMilliseconds $ExecutionStopwatch.Elapsed.TotalMilliseconds
         Update-StatusBarStatus -StatusText "Executed $($MethodInfo.Name)" -ErrorCount 0
@@ -11351,7 +11365,7 @@ function New-ConstructedObjectViewer {
     $CopyMenuItem.Add_Click({
         if ($script:ConstructedObject) {
             try {
-                $SerializedJson = ConvertTo-Json -InputObject $script:ConstructedObject -Depth 5 -ErrorAction Stop
+                $SerializedJson = ConvertTo-Json -InputObject $script:ConstructedObject -Depth $MaximumJsonSerializationDepth -ErrorAction Stop
                 [System.Windows.Clipboard]::SetText($SerializedJson)
             }
             catch {
@@ -11371,7 +11385,7 @@ function New-ConstructedObjectViewer {
             $SaveDialog.Filter = 'JSON files (*.json)|*.json|All files (*.*)|*.*'
             $SaveDialog.FileName = "$($TargetObjectType.Name).json"
             if ($SaveDialog.ShowDialog() -eq $true) {
-                $SerializedJson = ConvertTo-Json -InputObject $script:ConstructedObject -Depth 10
+                $SerializedJson = ConvertTo-Json -InputObject $script:ConstructedObject -Depth $MaximumJsonSerializationDepth
                 Set-Content -LiteralPath $SaveDialog.FileName -Value $SerializedJson -Encoding UTF8
             }
         }
