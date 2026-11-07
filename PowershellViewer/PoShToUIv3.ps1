@@ -6464,7 +6464,7 @@ function Expand-ElementParents {
             $HeaderBorder = Get-ParentWrapperBorder -Element $Parent
             $MinimizeMaximizeButton = if ($HeaderBorder) { Resolve-TargetElement (Find-ObjectWhere -Object ([ref]$HeaderBorder) -FindWhere { $_.Name -eq $MinimizeMaximizeButtonName } -FindMax 1) } else { $null }
             if ($MinimizeMaximizeButton) {
-                Set-ContentSlotCollapseState -ContentSlotElement $Parent -MinMaxButton $MinimizeMaximizeButton -ContentHeaderBorder $HeaderBorder -Collapse $false
+                Set-ContentSlotCollapseState -ContentSlotElement $Parent -MinimizeMaximizeButton $MinimizeMaximizeButton -ContentHeaderBorder $HeaderBorder -Collapse $false
             }
             else {
                 $Parent.Visibility = 'Visible'
@@ -7105,7 +7105,7 @@ function Set-WrapperSearchState {
         if ($ContentSlot -and $ContentSlot.Visibility -ne 'Visible') {
             $MinimizeMaximizeButton = Resolve-TargetElement (Find-ObjectWhere -Object ([ref]$Target) -FindWhere { $_.Name -eq $MinimizeMaximizeButtonName } -FindMax 1)
             if ($MinimizeMaximizeButton) {
-                Set-ContentSlotCollapseState -ContentSlotElement $ContentSlot -MinMaxButton $MinimizeMaximizeButton -ContentHeaderBorder $Target -Collapse $false
+                Set-ContentSlotCollapseState -ContentSlotElement $ContentSlot -MinimizeMaximizeButton $MinimizeMaximizeButton -ContentHeaderBorder $Target -Collapse $false
             }
             else {
                 $ContentSlot.Visibility = 'Visible'
@@ -8465,7 +8465,7 @@ function Invoke-SearchCloseButtonClick {
 function Set-ContentSlotCollapseState {
     param(
         [Parameter(Mandatory = $true)]$ContentSlotElement,
-        [Parameter(Mandatory = $true)]$MinimizeMaximizeButton,
+        [Parameter(Mandatory = $true)][Alias('MinMaxButton')]$MinimizeMaximizeButton,
         $ContentHeaderBorder,
         [Parameter(Mandatory = $true)][bool]$Collapse
     )
@@ -8544,7 +8544,7 @@ function Invoke-MinimizeMaximizeButtonClick {
             $ButtonsContentSlotElement = Find-ObjectWhere -Object ([ref]$ButtonsContentHeaderBorder) -FindWhere { $_.Name -eq $ContentSlotElementName } -FindMax 1
 
             Set-ContentSlotCollapseState -ContentSlotElement $ButtonsContentSlotElement `
-                -MinMaxButton $MinimizeMaximizeButton `
+                -MinimizeMaximizeButton $MinimizeMaximizeButton `
                 -ContentHeaderBorder $ButtonsContentHeaderBorder `
                 -Collapse ($Sender.Header -eq $MinimizeMaximizeButtonMinimizedIcon)
         } # MinMaxButtons
@@ -8552,7 +8552,7 @@ function Invoke-MinimizeMaximizeButtonClick {
 
     if (!$AlternateBehavior -or ($AlternateBehavior -and (-not $ChangedChild -or $Sender.Header -eq $MinimizeMaximizeButtonMaximizedIcon))) {
         Set-ContentSlotCollapseState -ContentSlotElement $ContentSlotElement `
-            -MinMaxButton $Sender `
+            -MinimizeMaximizeButton $Sender `
             -ContentHeaderBorder $ContentHeaderBorder `
             -Collapse ($Sender.Header -eq $MinimizeMaximizeButtonMinimizedIcon)
     }
@@ -8926,7 +8926,7 @@ function Invoke-SearchButtonClick {
         if ($ContentSlot -and $ContentSlot.Visibility -ne 'Visible') {
             $MinimizeMaximizeButton = Resolve-TargetElement (Find-ObjectWhere -Object ([ref]$ContentHeaderBorder) -FindWhere { $_.Name -eq $MinimizeMaximizeButtonName } -FindMax 1)
             if ($MinimizeMaximizeButton) {
-                Set-ContentSlotCollapseState -ContentSlotElement $ContentSlot -MinMaxButton $MinimizeMaximizeButton -ContentHeaderBorder $ContentHeaderBorder -Collapse $false
+                Set-ContentSlotCollapseState -ContentSlotElement $ContentSlot -MinimizeMaximizeButton $MinimizeMaximizeButton -ContentHeaderBorder $ContentHeaderBorder -Collapse $false
             }
             else {
                 $ContentSlot.Visibility = 'Visible'
@@ -10712,7 +10712,7 @@ function Set-TargetMinimizeMaximizeState {
     $ContentSlot = Get-WrapperContentSlot -Wrapper $TargetElement
     if (-not $MinimizeMaximizeButton -or -not $ContentSlot) { return }
 
-    Set-ContentSlotCollapseState -ContentSlotElement $ContentSlot -MinMaxButton $MinimizeMaximizeButton -ContentHeaderBorder $TargetElement -Collapse $IsMinimized
+    Set-ContentSlotCollapseState -ContentSlotElement $ContentSlot -MinimizeMaximizeButton $MinimizeMaximizeButton -ContentHeaderBorder $TargetElement -Collapse $IsMinimized
 
     Stop-FunctionMeasurement -FunctionName 'Set-TargetMinimizeMaximizeState'
 } # END function Set-TargetMinimizeMaximizeState
