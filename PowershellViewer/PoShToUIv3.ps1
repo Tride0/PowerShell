@@ -496,6 +496,67 @@ $script:FunctionMeasurementDurations = @{}
 
 $script:ScriptExecutionErrors = [System.Collections.Generic.List[object]]::new()
 
+# Main Menu & Window Layout Definitions
+[string]$MainMenuHeaderFile = '_File'
+[string]$MainMenuHeaderEdit = '_Edit'
+[string]$MainMenuHeaderView = '_View'
+[string]$MainMenuHeaderOptions = '_Options'
+[string]$MainMenuHeaderHelp = '_Help'
+[string]$MainMenuOptionsItemKeyBindings = 'Key Bindings Configuration...'
+[string]$MainMenuOptionsItemResetKeyBindings = 'Reset Key Bindings to Defaults'
+[string]$MainMenuFileItemExit = 'E_xit'
+[string]$MainMenuViewItemToggleObjectViewer = 'Toggle Object Viewer'
+[string]$MainMenuHelpItemAbout = 'About'
+
+# Status Bar Configuration Definitions
+[string]$StatusBarDefaultBackgroundBrush = '#1E1E2E'
+[string]$StatusBarSegmentBorderBrush = '#313244'
+[string]$StatusBarTextForegroundBrush = '#CDD6F4'
+[string]$StatusBarErrorBadgeBackgroundBrush = '#F38BA8'
+[string]$StatusBarDurationGreenBrush = '#A6E3A1'
+[string]$StatusBarDurationYellowBrush = '#F9E2AF'
+[string]$StatusBarDurationRedBrush = '#F38BA8'
+
+[double]$StatusBarSegmentCornerRadius = 3
+[double]$StatusBarSegmentBorderThickness = 1
+[double]$StatusBarSegmentMargin = 2
+[double]$StatusBarSegmentPadding = 4
+[double]$StatusBarDefaultExecutionDuration = 0
+[double]$StatusBarGreenDurationThreshold = 15
+[double]$StatusBarYellowDurationThreshold = 50
+
+[string]$StatusBarErrorCountPrefix = '⚠️ Errors: '
+[string]$StatusBarErrorCleanText = '✓ Clean'
+[string]$StatusBarQuickSetPrefix = '📁 QuickSet: '
+[string]$StatusBarQuickSetNoneText = '[None]'
+[string]$StatusBarTargetPrefix = 'Target: '
+[string]$StatusBarTargetNoneText = '[None]'
+[string]$StatusBarDurationPrefix = '⏱️ '
+[string]$StatusBarDurationUnitText = 'ms'
+[string]$StatusBarHotkeyHint = 'F5: Construct | Ctrl+F: Search'
+
+# Hierarchical Modification Tracking and Shell Controls
+[string]$ModificationIndicatorAsterisk = ' *'
+[string]$WorkbenchGridName = 'Workbench_Grid'
+[string]$ConstructedObjectViewerSplitterName = 'Constructed_Object_Viewer_Splitter'
+[string]$ConstructedObjectViewerContainerName = 'Constructed_Object_Viewer_Container'
+[string]$ConstructedObjectViewerStackPanelName = 'Constructed_Object_Viewer_Stack_Panel'
+
+$script:ModifiedFormItemSet = [System.Collections.Generic.HashSet[string]]::new()
+[bool]$script:SuppressModificationTracking = $false
+
+$script:ApplicationMainMenuBar = $null
+$script:ApplicationStatusBar = $null
+$script:StatusBarActivityBadgeBorder = $null
+$script:StatusBarActivityBadge = $null
+$script:StatusBarQuickSetIndicator = $null
+$script:StatusBarTargetIndicator = $null
+$script:StatusBarDurationIndicator = $null
+$script:StatusBarHotkeyIndicator = $null
+$script:WorkbenchGrid = $null
+$script:ConstructedObjectViewerSplitter = $null
+$script:ConstructedObjectViewerContainer = $null
+
 #endregion #0 Variables
 
 
@@ -1081,6 +1142,12 @@ function Reset-MenuActionKeyBindingsConfiguration {
     $script:KeyboardShortcutUnboundPlaceholder = $DefaultPlaceholderValue
     if ($DefaultMenuActionKeyBindings -is [hashtable]) {
         $script:MenuActionKeyBindings = $DefaultMenuActionKeyBindings.Clone()
+    }
+    else {
+        $script:MenuActionKeyBindings = @{
+            Search    = 'Ctrl+F'
+            Construct = 'F5'
+        }
     }
 
     $ResolveDisplayText = {
@@ -2043,6 +2110,16 @@ function New-BaseDockPanel {
     param( [hashtable]$Parameters = @{} )
     return (New-BaseControl -TargetType ([System.Windows.Controls.DockPanel]) -FunctionName 'New-BaseDockPanel' -Parameters $Parameters)
 } # END function New-BaseDockPanel
+
+function New-BaseGrid {
+    param( [hashtable]$Parameters = @{} )
+    return (New-BaseControl -TargetType ([System.Windows.Controls.Grid]) -FunctionName 'New-BaseGrid' -Parameters $Parameters)
+} # END function New-BaseGrid
+
+function New-BaseGridSplitter {
+    param( [hashtable]$Parameters = @{} )
+    return (New-BaseControl -TargetType ([System.Windows.Controls.GridSplitter]) -FunctionName 'New-BaseGridSplitter' -Parameters $Parameters)
+} # END function New-BaseGridSplitter
 
 function New-BaseTextBox {
     param( [hashtable]$Parameters = @{} )
@@ -5262,6 +5339,7 @@ function Save-QuickSetFile {
     $TargetWrapper.Tag.ActiveQuickSet = $SanitizedName
     $TargetWrapper.Tag.QuickSetSnapshot = $JsonText
     Update-QuickSetBadge -Wrapper $TargetWrapper -DisplayName $SanitizedName
+    Clear-FormItemModificationIndicators
 
     Stop-FunctionMeasurement -FunctionName "Save-QuickSetFile"
     return $true
@@ -5361,6 +5439,8 @@ function Set-WrapperQuickSetValue {
     if (-not $Target) { return }
 
     if ($ValuesOnly -and (Get-IsElementLockedSelf $Target)) { return }
+
+    $script:SuppressModificationTracking = $true
 
     $Tag = if ($Target.Tag -is [hashtable]) { $Target.Tag } else { @{} }
 
@@ -5549,6 +5629,9 @@ function Set-WrapperQuickSetValue {
             Set-WrapperSearchState -Wrapper $Target -SearchData $null
         }
     }
+
+    $script:SuppressModificationTracking = $false
+    Clear-FormItemModificationIndicators
 
     Stop-FunctionMeasurement -FunctionName 'Set-WrapperQuickSetValue'
 } # END function Set-WrapperQuickSetValue
@@ -10469,6 +10552,411 @@ function Get-TypeConstructors {
     return @($Results)
 } # END function Get-TypeConstructors
 
+function New-MainMenuBar {
+    Start-FunctionMeasurement -FunctionName 'New-MainMenuBar'
+
+    $MainMenuBar = New-BaseMenu @{
+        Name       = 'Application_Main_Menu_Bar'
+        Background = $StatusBarDefaultBackgroundBrush
+        Foreground = $StatusBarTextForegroundBrush
+    }
+
+    # File Menu
+    $FileMenuItem = New-BaseMenuItem @{
+        Header = $MainMenuHeaderFile
+    }
+    $ExitMenuItem = New-BaseMenuItem @{
+        Header = $MainMenuFileItemExit
+    }
+    $ExitMenuItem.Add_Click({
+        if ($BaseWindow) {
+            $BaseWindow.Close()
+        }
+    })
+    [void]$FileMenuItem.Items.Add($ExitMenuItem)
+    [void]$MainMenuBar.Items.Add($FileMenuItem)
+
+    # Edit Menu
+    $EditMenuItem = New-BaseMenuItem @{
+        Header = $MainMenuHeaderEdit
+    }
+    [void]$MainMenuBar.Items.Add($EditMenuItem)
+
+    # View Menu
+    $ViewMenuItem = New-BaseMenuItem @{
+        Header = $MainMenuHeaderView
+    }
+    $ToggleObjectViewerMenuItem = New-BaseMenuItem @{
+        Header = $MainMenuViewItemToggleObjectViewer
+    }
+    $ToggleObjectViewerMenuItem.Add_Click({
+        Toggle-ConstructedObjectViewerPane
+    })
+    [void]$ViewMenuItem.Items.Add($ToggleObjectViewerMenuItem)
+    [void]$MainMenuBar.Items.Add($ViewMenuItem)
+
+    # Options Menu
+    $OptionsMenu = New-BaseMenuItem @{
+        Header = $MainMenuHeaderOptions
+    }
+    $KeyBindingsMenuItem = New-BaseMenuItem @{
+        Header = $MainMenuOptionsItemKeyBindings
+    }
+    $KeyBindingsMenuItem.Add_Click({
+        # Reserved for interactive key bindings configuration dialog
+    })
+    $ResetKeyBindingsMenuItem = New-BaseMenuItem @{
+        Header = $MainMenuOptionsItemResetKeyBindings
+    }
+    $ResetKeyBindingsMenuItem.Add_Click({
+        Reset-MenuActionKeyBindingsConfiguration -PersistToConfigurationFile
+    })
+    [void]$OptionsMenu.Items.Add($KeyBindingsMenuItem)
+    [void]$OptionsMenu.Items.Add($ResetKeyBindingsMenuItem)
+    [void]$MainMenuBar.Items.Add($OptionsMenu)
+
+    # Help Menu
+    $HelpMenuItem = New-BaseMenuItem @{
+        Header = $MainMenuHeaderHelp
+    }
+    $AboutMenuItem = New-BaseMenuItem @{
+        Header = $MainMenuHelpItemAbout
+    }
+    $AboutMenuItem.Add_Click({
+        if ('System.Windows.MessageBox' -as [type]) {
+            [System.Windows.MessageBox]::Show("PowerShell Viewer`nVersion 3.0", $MainMenuHelpItemAbout)
+        }
+    })
+    [void]$HelpMenuItem.Items.Add($AboutMenuItem)
+    [void]$MainMenuBar.Items.Add($HelpMenuItem)
+
+    $script:ApplicationMainMenuBar = $MainMenuBar
+    Stop-FunctionMeasurement -FunctionName 'New-MainMenuBar'
+    return $MainMenuBar
+} # END function New-MainMenuBar
+
+function New-ApplicationStatusBar {
+    Start-FunctionMeasurement -FunctionName 'New-ApplicationStatusBar'
+
+    $StatusBarPanel = New-BaseDockPanel @{
+        Name          = 'Application_Status_Bar'
+        Background    = $StatusBarDefaultBackgroundBrush
+        Height        = 26
+        LastChildFill = $true
+    }
+
+    $CreateSegmentBorder = {
+        param([string]$BorderName, [string]$DockPosition)
+        $BorderElement = New-BaseBorder @{
+            Name            = $BorderName
+            BorderBrush     = $StatusBarSegmentBorderBrush
+            BorderThickness = $StatusBarSegmentBorderThickness
+            CornerRadius    = $StatusBarSegmentCornerRadius
+            Margin          = $StatusBarSegmentMargin
+            Padding         = $StatusBarSegmentPadding
+            Background      = 'Transparent'
+        }
+        [System.Windows.Controls.DockPanel]::SetDock($BorderElement, $DockPosition)
+        return $BorderElement
+    }
+
+    # Segment 1: Activity & Error Badge (Left)
+    $script:StatusBarActivityBadgeBorder = & $CreateSegmentBorder 'Status_Bar_Activity_Border' 'Left'
+    $script:StatusBarActivityBadgeBorder.Cursor = 'Hand'
+    $script:StatusBarActivityBadgeBorder.Add_MouseDown({
+        Show-ScriptExecutionErrors
+    })
+    $script:StatusBarActivityBadge = New-BaseTextBlock @{
+        Name       = 'Status_Bar_Activity_Text'
+        Text       = $StatusBarErrorCleanText
+        Foreground = $StatusBarTextForegroundBrush
+        FontSize   = 11
+        FontFamily = $FontFamily
+    }
+    $script:StatusBarActivityBadgeBorder.Child = $script:StatusBarActivityBadge
+    [void]$StatusBarPanel.Children.Add($script:StatusBarActivityBadgeBorder)
+
+    # Segment 2: QuickSet State (Left)
+    $QuickSetBorder = & $CreateSegmentBorder 'Status_Bar_QuickSet_Border' 'Left'
+    $script:StatusBarQuickSetIndicator = New-BaseTextBlock @{
+        Name       = 'Status_Bar_QuickSet_Text'
+        Text       = "$($StatusBarQuickSetPrefix)$($StatusBarQuickSetNoneText)"
+        Foreground = $StatusBarTextForegroundBrush
+        FontSize   = 11
+        FontFamily = $FontFamily
+    }
+    $QuickSetBorder.Child = $script:StatusBarQuickSetIndicator
+    [void]$StatusBarPanel.Children.Add($QuickSetBorder)
+
+    # Segment 5: Hotkey Guidance (Right)
+    $HotkeyBorder = & $CreateSegmentBorder 'Status_Bar_Hotkey_Border' 'Right'
+    $script:StatusBarHotkeyIndicator = New-BaseTextBlock @{
+        Name       = 'Status_Bar_Hotkey_Text'
+        Text       = $StatusBarHotkeyHint
+        Foreground = $StatusBarTextForegroundBrush
+        FontSize   = 11
+        FontFamily = $FontFamily
+    }
+    $HotkeyBorder.Child = $script:StatusBarHotkeyIndicator
+    [void]$StatusBarPanel.Children.Add($HotkeyBorder)
+
+    # Segment 4: Execution Duration (Right)
+    $DurationBorder = & $CreateSegmentBorder 'Status_Bar_Duration_Border' 'Right'
+    $DurationBorder.Cursor = 'Hand'
+    $DurationBorder.Add_MouseDown({
+        $SummaryData = Get-FunctionMeasurementSummary
+        if ($SummaryData) {
+            $SummaryData | Out-GridView -Title 'Function Measurement Summary'
+        }
+    })
+    $script:StatusBarDurationIndicator = New-BaseTextBlock @{
+        Name       = 'Status_Bar_Duration_Text'
+        Text       = "$($StatusBarDurationPrefix)0.0 $($StatusBarDurationUnitText)"
+        Foreground = [System.Windows.Media.BrushConverter]::new().ConvertFromString($StatusBarDurationGreenBrush)
+        FontSize   = 11
+        FontFamily = $FontFamily
+    }
+    $DurationBorder.Child = $script:StatusBarDurationIndicator
+    [void]$StatusBarPanel.Children.Add($DurationBorder)
+
+    # Segment 3: Target Type (Fill - Remaining space)
+    $TargetTypeBorder = & $CreateSegmentBorder 'Status_Bar_Target_Border' 'Left'
+    $script:StatusBarTargetIndicator = New-BaseTextBlock @{
+        Name       = 'Status_Bar_Target_Text'
+        Text       = "$($StatusBarTargetPrefix)$($StatusBarTargetNoneText)"
+        Foreground = $StatusBarTextForegroundBrush
+        FontSize   = 11
+        FontFamily = $FontFamily
+    }
+    $TargetTypeBorder.Child = $script:StatusBarTargetIndicator
+    [void]$StatusBarPanel.Children.Add($TargetTypeBorder)
+
+    $script:ApplicationStatusBar = $StatusBarPanel
+    Stop-FunctionMeasurement -FunctionName 'New-ApplicationStatusBar'
+    return $StatusBarPanel
+} # END function New-ApplicationStatusBar
+
+function Update-StatusBarStatus {
+    param(
+        [string]$StatusText,
+        [int]$ErrorCount = -1
+    )
+    Start-FunctionMeasurement -FunctionName 'Update-StatusBarStatus'
+    if (-not $script:StatusBarActivityBadge) {
+        Stop-FunctionMeasurement -FunctionName 'Update-StatusBarStatus'
+        return
+    }
+
+    $ResolvedErrorCount = if ($ErrorCount -ge 0) {
+        $ErrorCount
+    }
+    elseif ($script:ScriptExecutionErrors) {
+        $script:ScriptExecutionErrors.Count
+    }
+    else {
+        0
+    }
+
+    if ($ResolvedErrorCount -gt 0) {
+        $script:StatusBarActivityBadge.Text = "$($StatusBarErrorCountPrefix)$($ResolvedErrorCount)"
+        if ($script:StatusBarActivityBadgeBorder) {
+            $script:StatusBarActivityBadgeBorder.Background = [System.Windows.Media.BrushConverter]::new().ConvertFromString($StatusBarErrorBadgeBackgroundBrush)
+        }
+    }
+    else {
+        $script:StatusBarActivityBadge.Text = if (-not [string]::IsNullOrWhiteSpace($StatusText)) { $StatusText } else { $StatusBarErrorCleanText }
+        if ($script:StatusBarActivityBadgeBorder) {
+            $script:StatusBarActivityBadgeBorder.Background = [System.Windows.Media.BrushConverter]::new().ConvertFromString($StatusBarSegmentBorderBrush)
+        }
+    }
+    Stop-FunctionMeasurement -FunctionName 'Update-StatusBarStatus'
+} # END function Update-StatusBarStatus
+
+function Update-StatusBarDuration {
+    param([double]$DurationMilliseconds)
+    Start-FunctionMeasurement -FunctionName 'Update-StatusBarDuration'
+    if (-not $script:StatusBarDurationIndicator) {
+        Stop-FunctionMeasurement -FunctionName 'Update-StatusBarDuration'
+        return
+    }
+
+    $script:StatusBarDurationIndicator.Text = "$($StatusBarDurationPrefix)$([math]::Round($DurationMilliseconds, 1)) $($StatusBarDurationUnitText)"
+    $TargetColor = if ($DurationMilliseconds -lt $StatusBarGreenDurationThreshold) {
+        $StatusBarDurationGreenBrush
+    }
+    elseif ($DurationMilliseconds -le $StatusBarYellowDurationThreshold) {
+        $StatusBarDurationYellowBrush
+    }
+    else {
+        $StatusBarDurationRedBrush
+    }
+    $script:StatusBarDurationIndicator.Foreground = [System.Windows.Media.BrushConverter]::new().ConvertFromString($TargetColor)
+    Stop-FunctionMeasurement -FunctionName 'Update-StatusBarDuration'
+} # END function Update-StatusBarDuration
+
+function Update-StatusBarQuickSet {
+    param([string]$QuickSetName)
+    Start-FunctionMeasurement -FunctionName 'Update-StatusBarQuickSet'
+    if (-not $script:StatusBarQuickSetIndicator) {
+        Stop-FunctionMeasurement -FunctionName 'Update-StatusBarQuickSet'
+        return
+    }
+
+    $ResolvedQuickSetName = if (-not [string]::IsNullOrWhiteSpace($QuickSetName)) {
+        $QuickSetName
+    }
+    else {
+        $ActiveWrappers = if ($BaseWindow) { Get-ActiveQuickSetWrappers -Window $BaseWindow } else { $null }
+        if ($ActiveWrappers -and $ActiveWrappers.Count -gt 0) {
+            $ActiveWrappers[0].Tag['ActiveQuickSet']
+        }
+        else {
+            $StatusBarQuickSetNoneText
+        }
+    }
+
+    $IsDirty = $script:ModifiedFormItemSet.Count -gt 0
+    $DirtySuffix = if ($IsDirty) { $ModificationIndicatorAsterisk } else { '' }
+    $script:StatusBarQuickSetIndicator.Text = "$($StatusBarQuickSetPrefix)$($ResolvedQuickSetName)$($DirtySuffix)"
+    Stop-FunctionMeasurement -FunctionName 'Update-StatusBarQuickSet'
+} # END function Update-StatusBarQuickSet
+
+function Update-StatusBarTarget {
+    param([string]$TargetTypeName)
+    Start-FunctionMeasurement -FunctionName 'Update-StatusBarTarget'
+    if (-not $script:StatusBarTargetIndicator) {
+        Stop-FunctionMeasurement -FunctionName 'Update-StatusBarTarget'
+        return
+    }
+    $DisplayTarget = if (-not [string]::IsNullOrWhiteSpace($TargetTypeName)) { $TargetTypeName } else { $StatusBarTargetNoneText }
+    $script:StatusBarTargetIndicator.Text = "$($StatusBarTargetPrefix)$($DisplayTarget)"
+    Stop-FunctionMeasurement -FunctionName 'Update-StatusBarTarget'
+} # END function Update-StatusBarTarget
+
+function Add-FormItemModificationIndicator {
+    param([Parameter(Mandatory)]$OriginatingElement)
+    Start-FunctionMeasurement -FunctionName 'Add-FormItemModificationIndicator'
+    if ($script:SuppressModificationTracking) {
+        Stop-FunctionMeasurement -FunctionName 'Add-FormItemModificationIndicator'
+        return
+    }
+
+    $ResolvedElement = Resolve-TargetElement $OriginatingElement
+    if (-not $ResolvedElement) {
+        Stop-FunctionMeasurement -FunctionName 'Add-FormItemModificationIndicator'
+        return
+    }
+
+    $CurrentWrapper = Get-ParentWrapperBorder -Element $ResolvedElement
+    if (-not $CurrentWrapper) {
+        if ($ResolvedElement.Name -in @($ContentHeaderBorderName, $ContentBorderName)) {
+            $CurrentWrapper = $ResolvedElement
+        }
+    }
+
+    while ($null -ne $CurrentWrapper) {
+        $WrapperIdentity = if ($CurrentWrapper.Tag -is [hashtable] -and $CurrentWrapper.Tag.ContainsKey('Identity')) {
+            [string]$CurrentWrapper.Tag.Identity
+        }
+        else {
+            [string]$CurrentWrapper.GetHashCode()
+        }
+        [void]$script:ModifiedFormItemSet.Add($WrapperIdentity)
+
+        $TitleElement = Get-WrapperHeaderTitleElement -Wrapper $CurrentWrapper
+        if ($TitleElement -and -not $TitleElement.Text.EndsWith($ModificationIndicatorAsterisk)) {
+            $TitleElement.Text = $TitleElement.Text + $ModificationIndicatorAsterisk
+        }
+
+        if ($CurrentWrapper.Parent) {
+            $CurrentWrapper = Get-ParentWrapperBorder -Element $CurrentWrapper.Parent
+        }
+        else {
+            $CurrentWrapper = $null
+        }
+    }
+
+    Update-StatusBarQuickSet
+    Stop-FunctionMeasurement -FunctionName 'Add-FormItemModificationIndicator'
+} # END function Add-FormItemModificationIndicator
+
+function Clear-FormItemModificationIndicators {
+    Start-FunctionMeasurement -FunctionName 'Clear-FormItemModificationIndicators'
+    $script:ModifiedFormItemSet.Clear()
+
+    if ($BaseWindow) {
+        $AllTitleElements = Find-ObjectWhere -Object ([ref]$BaseWindow) -FindWhere {
+            $_.Name -eq $ContentHeaderTitleValueName
+        }
+        if ($AllTitleElements) {
+            foreach ($TitleElement in @($AllTitleElements)) {
+                $ResolvedTitle = Resolve-TargetElement $TitleElement
+                if ($ResolvedTitle -and $ResolvedTitle.Text -and $ResolvedTitle.Text.EndsWith($ModificationIndicatorAsterisk)) {
+                    $ResolvedTitle.Text = $ResolvedTitle.Text.Substring(0, $ResolvedTitle.Text.Length - $ModificationIndicatorAsterisk.Length)
+                }
+            }
+        }
+    }
+
+    Update-StatusBarQuickSet
+    Stop-FunctionMeasurement -FunctionName 'Clear-FormItemModificationIndicators'
+} # END function Clear-FormItemModificationIndicators
+
+function Toggle-ConstructedObjectViewerPane {
+    Start-FunctionMeasurement -FunctionName 'Toggle-ConstructedObjectViewerPane'
+    if (-not $script:WorkbenchGrid -or -not $script:ConstructedObjectViewerContainer) {
+        Stop-FunctionMeasurement -FunctionName 'Toggle-ConstructedObjectViewerPane'
+        return
+    }
+
+    $IsCurrentlyVisible = $script:ConstructedObjectViewerContainer.Visibility -eq [System.Windows.Visibility]::Visible
+    $NewVisibility = if ($IsCurrentlyVisible) { [System.Windows.Visibility]::Collapsed } else { [System.Windows.Visibility]::Visible }
+
+    $script:ConstructedObjectViewerContainer.Visibility = $NewVisibility
+    if ($script:ConstructedObjectViewerSplitter) {
+        $script:ConstructedObjectViewerSplitter.Visibility = $NewVisibility
+    }
+
+    if ($WorkbenchGrid.ColumnDefinitions.Count -ge 3) {
+        if ($IsCurrentlyVisible) {
+            $WorkbenchGrid.ColumnDefinitions[1].Width = [System.Windows.GridLength]::new(0, [System.Windows.GridUnitType]::Pixel)
+            $WorkbenchGrid.ColumnDefinitions[2].Width = [System.Windows.GridLength]::new(0, [System.Windows.GridUnitType]::Pixel)
+        }
+        else {
+            $WorkbenchGrid.ColumnDefinitions[1].Width = [System.Windows.GridLength]::new(4, [System.Windows.GridUnitType]::Pixel)
+            $WorkbenchGrid.ColumnDefinitions[2].Width = [System.Windows.GridLength]::new(1, [System.Windows.GridUnitType]::Star)
+        }
+    }
+
+    Stop-FunctionMeasurement -FunctionName 'Toggle-ConstructedObjectViewerPane'
+} # END function Toggle-ConstructedObjectViewerPane
+
+function Get-RootFormWrapper {
+    param([Parameter(Mandatory)]$Window)
+    Start-FunctionMeasurement -FunctionName 'Get-RootFormWrapper'
+    $ResolvedWindow = Resolve-TargetElement $Window
+    if (-not $ResolvedWindow) {
+        Stop-FunctionMeasurement -FunctionName 'Get-RootFormWrapper'
+        return $null
+    }
+
+    $RootStackPanel = Find-ObjectWhere -Object ([ref]$ResolvedWindow) -FindWhere {
+        $_.Name -eq $WindowScrollViewerStackPanelName
+    } -FindMax 1
+    if ($RootStackPanel -is [array]) { $RootStackPanel = $RootStackPanel[0] }
+    $ResolvedStackPanel = Resolve-TargetElement $RootStackPanel
+
+    $RootWrapper = if ($ResolvedStackPanel -and $ResolvedStackPanel.Children.Count -gt 0) {
+        Resolve-TargetElement $ResolvedStackPanel.Children[0]
+    }
+    else {
+        $null
+    }
+
+    Stop-FunctionMeasurement -FunctionName 'Get-RootFormWrapper'
+    return $RootWrapper
+} # END function Get-RootFormWrapper
+
 #endregion #0 Functions
 
 
@@ -10484,28 +10972,135 @@ $BaseWindow = New-BaseWindow -Parameters @{
     Name       = $WindowName
     FontFamily = $FontFamily
     Background = $MainWindowBackgroundColor
-    Content    = $(
-        New-BaseScrollViewer @{
-            Name                          = $WindowScrollViewerName
-            VerticalScrollBarVisibility   = 'Auto'
-            HorizontalScrollBarVisibility = 'Disabled'
-            Content                       = $(
-                New-BaseStackPanel @{
-                    Orientation = 'Vertical'
-                    Name        = $WindowScrollViewerStackPanelName
-                }
-            )
+}
+
+$RootDockPanel = New-BaseDockPanel @{
+    Name          = 'Application_Root_Dock_Panel'
+    LastChildFill = $true
+}
+
+# 1. Top: Main Menu Bar
+$TopMainMenuBar = New-MainMenuBar
+[System.Windows.Controls.DockPanel]::SetDock($TopMainMenuBar, [System.Windows.Controls.Dock]::Top)
+[void]$RootDockPanel.Children.Add($TopMainMenuBar)
+
+# 2. Bottom: Application Status Bar
+$BottomStatusBar = New-ApplicationStatusBar
+[System.Windows.Controls.DockPanel]::SetDock($BottomStatusBar, [System.Windows.Controls.Dock]::Bottom)
+[void]$RootDockPanel.Children.Add($BottomStatusBar)
+
+# 3. Fill: Workbench Grid
+$WorkbenchGrid = New-BaseGrid @{
+    Name = $WorkbenchGridName
+}
+$script:WorkbenchGrid = $WorkbenchGrid
+
+$FormColumnDefinition = [System.Windows.Controls.ColumnDefinition]::new()
+$FormColumnDefinition.Width = [System.Windows.GridLength]::new(1, [System.Windows.GridUnitType]::Star)
+
+$SplitterColumnDefinition = [System.Windows.Controls.ColumnDefinition]::new()
+$SplitterColumnDefinition.Width = [System.Windows.GridLength]::new(0, [System.Windows.GridUnitType]::Pixel)
+
+$ViewerColumnDefinition = [System.Windows.Controls.ColumnDefinition]::new()
+$ViewerColumnDefinition.Width = [System.Windows.GridLength]::new(0, [System.Windows.GridUnitType]::Pixel)
+
+$WorkbenchGrid.ColumnDefinitions.Add($FormColumnDefinition)
+$WorkbenchGrid.ColumnDefinitions.Add($SplitterColumnDefinition)
+$WorkbenchGrid.ColumnDefinitions.Add($ViewerColumnDefinition)
+
+# Column 0: Left Pane - Form ScrollViewer
+$FormScrollViewer = New-BaseScrollViewer @{
+    Name                          = $WindowScrollViewerName
+    VerticalScrollBarVisibility   = 'Auto'
+    HorizontalScrollBarVisibility = 'Disabled'
+    Content                       = $(
+        New-BaseStackPanel @{
+            Orientation = 'Vertical'
+            Name        = $WindowScrollViewerStackPanelName
         }
     )
 }
+[System.Windows.Controls.Grid]::SetColumn($FormScrollViewer, 0)
+[void]$WorkbenchGrid.Children.Add($FormScrollViewer)
 
-Add-BaseStackPanelChild -StackPanel ([ref]$BaseWindow.Content.Content) -Child ([ref](
+# Column 1: GridSplitter (initially collapsed)
+$script:ConstructedObjectViewerSplitter = New-BaseGridSplitter @{
+    Name                = $ConstructedObjectViewerSplitterName
+    Width               = 4
+    HorizontalAlignment = [System.Windows.HorizontalAlignment]::Center
+    VerticalAlignment   = [System.Windows.VerticalAlignment]::Stretch
+    Background          = [System.Windows.Media.BrushConverter]::new().ConvertFromString($StatusBarSegmentBorderBrush)
+    Visibility          = [System.Windows.Visibility]::Collapsed
+}
+[System.Windows.Controls.Grid]::SetColumn($script:ConstructedObjectViewerSplitter, 1)
+[void]$WorkbenchGrid.Children.Add($script:ConstructedObjectViewerSplitter)
+
+# Column 2: Right Pane - Constructed Object Viewer ScrollViewer (initially collapsed)
+$script:ConstructedObjectViewerContainer = New-BaseScrollViewer @{
+    Name                          = $ConstructedObjectViewerContainerName
+    VerticalScrollBarVisibility   = 'Auto'
+    HorizontalScrollBarVisibility = 'Auto'
+    Visibility                    = [System.Windows.Visibility]::Collapsed
+    Content                       = $(
+        New-BaseStackPanel @{
+            Orientation = 'Vertical'
+            Name        = $ConstructedObjectViewerStackPanelName
+        }
+    )
+}
+[System.Windows.Controls.Grid]::SetColumn($script:ConstructedObjectViewerContainer, 2)
+[void]$WorkbenchGrid.Children.Add($script:ConstructedObjectViewerContainer)
+
+# Attach routed modification event handlers to WorkbenchGrid
+$WorkbenchGrid.AddHandler(
+    [System.Windows.Controls.TextBox]::TextChangedEvent,
+    [System.Windows.Controls.TextChangedEventHandler]{
+        param($Sender, $RoutedEventArgs)
+        Add-FormItemModificationIndicator -OriginatingElement $RoutedEventArgs.OriginalSource
+    }
+)
+$WorkbenchGrid.AddHandler(
+    [System.Windows.Controls.Primitives.ToggleButton]::CheckedEvent,
+    [System.Windows.RoutedEventHandler]{
+        param($Sender, $RoutedEventArgs)
+        Add-FormItemModificationIndicator -OriginatingElement $RoutedEventArgs.OriginalSource
+    }
+)
+$WorkbenchGrid.AddHandler(
+    [System.Windows.Controls.Primitives.ToggleButton]::UncheckedEvent,
+    [System.Windows.RoutedEventHandler]{
+        param($Sender, $RoutedEventArgs)
+        Add-FormItemModificationIndicator -OriginatingElement $RoutedEventArgs.OriginalSource
+    }
+)
+$WorkbenchGrid.AddHandler(
+    [System.Windows.Controls.Primitives.Selector]::SelectionChangedEvent,
+    [System.Windows.Controls.SelectionChangedEventHandler]{
+        param($Sender, $RoutedEventArgs)
+        Add-FormItemModificationIndicator -OriginatingElement $RoutedEventArgs.OriginalSource
+    }
+)
+
+[void]$RootDockPanel.Children.Add($WorkbenchGrid)
+$BaseWindow.Content = $RootDockPanel
+
+Add-BaseStackPanelChild -StackPanel ([ref]$FormScrollViewer.Content) -Child ([ref](
         New-TypeContent -Type $TypeToShow -Title $Title
     )
 )
 
+Update-StatusBarTarget -TargetTypeName $Title
+
 $BaseWindow.Add_KeyDown({
         param($Sender, $EventArgs)
+        if ($EventArgs.Key -eq 'F5') {
+            $ConstructButton = Find-ObjectWhere -Object ([ref]$BaseWindow) -FindWhere { $_.Name -like "*$ConstructButtonNameSuffix" -and $_.IsEnabled } -FindMax 1
+            if ($ConstructButton -is [array]) { $ConstructButton = $ConstructButton[0] }
+            if ($ConstructButton -and $ConstructButton.IsEnabled) {
+                $ConstructButton.RaiseEvent((New-Object System.Windows.RoutedEventArgs([System.Windows.Controls.MenuItem]::ClickEvent)))
+                $EventArgs.Handled = $true
+            }
+        }
         if ($EventArgs.Key -eq 'F' -and [System.Windows.Input.Keyboard]::Modifiers -match 'Control') {
             $Focused = [System.Windows.Input.FocusManager]::GetFocusedElement($BaseWindow)
             $TargetButton = $null
@@ -10576,10 +11171,7 @@ $BaseWindow.Add_Closing({
         }
 
         # 2. Check if no active QuickSet, but root wrapper has entered values
-        $RootWrapper = if ($BaseWindow.Content -and $BaseWindow.Content.Content -and $BaseWindow.Content.Content.Children.Count -gt 0) {
-            Resolve-TargetElement $BaseWindow.Content.Content.Children[0]
-        }
-        else { $null }
+        $RootWrapper = Get-RootFormWrapper -Window $BaseWindow
 
         if ($RootWrapper -and (Test-WrapperHasQuickSetValue -Wrapper $RootWrapper)) {
             $PromptResult = Show-QuickSetSavePromptDialog `

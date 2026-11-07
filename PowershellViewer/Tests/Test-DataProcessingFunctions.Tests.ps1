@@ -25,7 +25,8 @@ $GlobalTargetFunctionNames = @(
     "New-WrapperTag",
     "Test-MenuActionKeyBindingConflicts",
     "Get-MenuActionKeyBindingsConfiguration",
-    "Save-MenuActionKeyBindingsConfiguration"
+    "Save-MenuActionKeyBindingsConfiguration",
+    "Reset-MenuActionKeyBindingsConfiguration"
 )
 
 $GlobalPropertyNameIdentifier = "Identifier"
@@ -237,6 +238,37 @@ function Invoke-DataProcessingFunctionTests {
         else {
             $FailedTestCount++
             $OutputLines.Add($GlobalIndentationWhitespace + $GlobalItemBulletMarker + 'Key binding collision detection verification failed')
+        }
+
+        # Test 10: Reset-MenuActionKeyBindingsConfiguration default restoration
+        $TotalTestCount++
+        $script:KeyboardShortcutUnboundPlaceholder = 'CUSTOM_PLACEHOLDER'
+        $script:MenuActionKeyBindings = @{ Search = 'Custom' }
+        Reset-MenuActionKeyBindingsConfiguration
+        if ($script:KeyboardShortcutUnboundPlaceholder -eq '[Unbound]' -and $script:MenuActionKeyBindings.Search -eq 'Ctrl+F') {
+            $PassedTestCount++
+            $OutputLines.Add($GlobalIndentationWhitespace + $GlobalItemBulletMarker + 'Menu key bindings reset to defaults verified successfully')
+        }
+        else {
+            $FailedTestCount++
+            $OutputLines.Add($GlobalIndentationWhitespace + $GlobalItemBulletMarker + 'Menu key bindings reset to defaults verification failed')
+        }
+
+        # Test 11: Schema version persistence in configuration file
+        $TotalTestCount++
+        $TemporaryVersionConfigurationPath = [System.IO.Path]::Combine([System.IO.Path]::GetTempPath(), "TemporaryVersionConfiguration.json")
+        $SaveVersionSuccess = Save-MenuActionKeyBindingsConfiguration -KeyBindings @{ Search = 'Ctrl+F' } -ConfigurationFilePath $TemporaryVersionConfigurationPath
+        $RawConfigurationContent = if (Test-Path -LiteralPath $TemporaryVersionConfigurationPath) { Get-Content -LiteralPath $TemporaryVersionConfigurationPath -Raw | ConvertFrom-Json } else { $null }
+        if ($SaveVersionSuccess -and $RawConfigurationContent -and $RawConfigurationContent.SchemaVersion -eq 1) {
+            $PassedTestCount++
+            $OutputLines.Add($GlobalIndentationWhitespace + $GlobalItemBulletMarker + 'Schema version persistence verified successfully')
+        }
+        else {
+            $FailedTestCount++
+            $OutputLines.Add($GlobalIndentationWhitespace + $GlobalItemBulletMarker + 'Schema version persistence verification failed')
+        }
+        if (Test-Path -LiteralPath $TemporaryVersionConfigurationPath) {
+            Remove-Item -LiteralPath $TemporaryVersionConfigurationPath -Force -ErrorAction SilentlyContinue
         }
 
         $OutputLines.Add($GlobalCategoryBulletMarker + $GlobalCategoryExecutionSummaryTitle)
