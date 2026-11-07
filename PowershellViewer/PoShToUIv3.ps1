@@ -582,6 +582,8 @@ $script:ConstructedObject = $null
 [string]$ObjectViewerReturnDrawerBackgroundBrush = '#181825'
 [string]$ObjectViewerMethodButtonBackgroundBrush = '#89B4FA'
 [string]$ObjectViewerMethodButtonForegroundBrush = '#11111B'
+[string]$ConstructedViewerInspectCollectionButtonText = '🔍 View Collection'
+[string]$CollectionCountPrefix = 'Count: '
 [int]$MaximumJsonSerializationDepth = 100
 
 $script:ConstructedObjectViewerStackPanel = $null
@@ -11206,6 +11208,60 @@ function Clear-FormItemModificationIndicators {
     Stop-FunctionMeasurement -FunctionName 'Clear-FormItemModificationIndicators'
 } # END function Clear-FormItemModificationIndicators
 
+function Show-CollectionViewerDialog {
+    param(
+        [Parameter(Mandatory)][string]$PropertyName,
+        $CollectionValue
+    )
+    Start-FunctionMeasurement -FunctionName 'Show-CollectionViewerDialog'
+    if ($null -eq $CollectionValue) {
+        Stop-FunctionMeasurement -FunctionName 'Show-CollectionViewerDialog'
+        return
+    }
+
+    $CollectionItems = @($CollectionValue)
+    if ($CollectionItems.Count -eq 0) {
+        if ('System.Windows.MessageBox' -as [type]) {
+            [void][System.Windows.MessageBox]::Show("Collection '$PropertyName' contains zero items.", $PropertyName)
+        }
+        Stop-FunctionMeasurement -FunctionName 'Show-CollectionViewerDialog'
+        return
+    }
+
+    $DialogWindow = New-BaseWindow -Parameters @{
+        Title                 = "Collection Viewer - $PropertyName"
+        Width                 = 600
+        Height                = 400
+        WindowStartupLocation = 'CenterOwner'
+        Owner                 = $BaseWindow
+        Background            = $MainWindowBackgroundColor
+    }
+
+    $DialogScrollViewer = New-BaseScrollViewer @{
+        VerticalScrollBarVisibility   = 'Auto'
+        HorizontalScrollBarVisibility = 'Auto'
+    }
+
+    $DialogTextBox = New-BaseTextBox @{
+        IsReadOnly                  = $true
+        TextWrapping                = 'Wrap'
+        AcceptsReturn               = $true
+        Background                  = [System.Windows.Media.BrushConverter]::new().ConvertFromString($ObjectViewerReturnDrawerBackgroundBrush)
+        Foreground                  = $ControlForegroundLightColor
+        FontFamily                  = $FontFamily
+        FontSize                    = 11
+        Padding                     = 6
+        Text                        = (ConvertTo-Json -InputObject $CollectionItems -Depth $MaximumJsonSerializationDepth)
+        VerticalScrollBarVisibility = 'Auto'
+    }
+
+    $DialogScrollViewer.Content = $DialogTextBox
+    $DialogWindow.Content = $DialogScrollViewer
+    [void]$DialogWindow.ShowDialog()
+
+    Stop-FunctionMeasurement -FunctionName 'Show-CollectionViewerDialog'
+} # END function Show-CollectionViewerDialog
+
 function Show-ConstructedObjectMethodReturn {
     param(
         [Parameter(Mandatory)][string]$MethodName,
@@ -11476,7 +11532,59 @@ function New-ConstructedObjectViewer {
             $CurrentPropertyValue = '(Unable to read)'
         }
 
-        if ($PropertyInfo.CanWrite) {
+        $IsCollectionProperty = ($PropertyInfo.PropertyType.IsArray -or ([System.Collections.IEnumerable].IsAssignableFrom($PropertyInfo.PropertyType) -and $PropertyInfo.PropertyType -ne [string]))
+
+        if ($IsCollectionProperty) {
+            $CollectionCount = if ($null -eq $CurrentPropertyValue) {
+                0
+            }
+            elseif ($CurrentPropertyValue -is [System.Collections.ICollection]) {
+                $CurrentPropertyValue.Count
+            }
+            elseif ($CurrentPropertyValue -is [System.Collections.IEnumerable]) {
+                @($CurrentPropertyValue).Count
+            }
+            else {
+                0
+            }
+
+            $CollectionDisplayStack = New-BaseStackPanel @{
+                Orientation       = 'Horizontal'
+                VerticalAlignment = 'Center'
+            }
+
+            $CountBlock = New-BaseTextBlock @{
+                Text              = "$($CollectionCountPrefix)$CollectionCount"
+                Foreground        = $ControlForegroundLightColor
+                FontSize          = 11
+                Margin            = 2
+                VerticalAlignment = 'Center'
+            }
+            [void]$CollectionDisplayStack.Children.Add($CountBlock)
+
+            $InspectCollectionButton = New-BaseButton @{
+                Content           = $ConstructedViewerInspectCollectionButtonText
+                Foreground        = [System.Windows.Media.BrushConverter]::new().ConvertFromString($ObjectViewerMethodButtonForegroundBrush)
+                Background        = [System.Windows.Media.BrushConverter]::new().ConvertFromString($ObjectViewerMethodButtonBackgroundBrush)
+                FontSize          = 10
+                FontWeight        = 'Bold'
+                Height            = 20
+                Padding           = 4
+                Margin            = 4
+                VerticalAlignment = 'Center'
+            }
+
+            $TargetCollectionValue = $CurrentPropertyValue
+            $TargetPropertyName = $PropertyInfo.Name
+            $InspectCollectionButton.Add_Click({
+                param($Sender, $RoutedEventArgs)
+                Show-CollectionViewerDialog -PropertyName $TargetPropertyName -CollectionValue $TargetCollectionValue
+            })
+            [void]$CollectionDisplayStack.Children.Add($InspectCollectionButton)
+
+            [void]$PropertyRowDock.Children.Add($CollectionDisplayStack)
+        }
+        elseif ($PropertyInfo.CanWrite) {
             $PropertyValueBox = New-BaseTextBox @{
                 Text                = if ($null -ne $CurrentPropertyValue) { [string]$CurrentPropertyValue } else { '' }
                 Foreground          = $ControlForegroundLightColor
