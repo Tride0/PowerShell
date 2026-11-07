@@ -26,7 +26,8 @@ $GlobalTargetFunctionNames = @(
     "Test-MenuActionKeyBindingConflicts",
     "Get-MenuActionKeyBindingsConfiguration",
     "Save-MenuActionKeyBindingsConfiguration",
-    "Reset-MenuActionKeyBindingsConfiguration"
+    "Reset-MenuActionKeyBindingsConfiguration",
+    "Convert-ValueToParameterType"
 )
 
 $GlobalPropertyNameIdentifier = "Identifier"
@@ -269,6 +270,34 @@ function Invoke-DataProcessingFunctionTests {
         }
         if (Test-Path -LiteralPath $TemporaryVersionConfigurationPath) {
             Remove-Item -LiteralPath $TemporaryVersionConfigurationPath -Force -ErrorAction SilentlyContinue
+        }
+
+        # Test 12: Convert-ValueToParameterType primitive and enumeration conversions
+        $TotalTestCount++
+        $ConvertedInteger = Convert-ValueToParameterType -InputValue '42' -TargetType ([int])
+        $ConvertedBoolean = Convert-ValueToParameterType -InputValue 'True' -TargetType ([bool])
+        $ConvertedEnumerationValue = Convert-ValueToParameterType -InputValue 'Warning' -TargetType ([System.Diagnostics.EventLogEntryType])
+        if ($ConvertedInteger -eq 42 -and $ConvertedBoolean -eq $true -and $ConvertedEnumerationValue -eq [System.Diagnostics.EventLogEntryType]::Warning) {
+            $PassedTestCount++
+            $OutputLines.Add($GlobalIndentationWhitespace + $GlobalItemBulletMarker + 'Parameter type conversions verified successfully')
+        }
+        else {
+            $FailedTestCount++
+            $OutputLines.Add($GlobalIndentationWhitespace + $GlobalItemBulletMarker + 'Parameter type conversions verification failed')
+        }
+
+        # Test 13: Convert-ValueToParameterType null value and type compatibility preservation
+        $TotalTestCount++
+        $NullConvertedValue = Convert-ValueToParameterType -InputValue $null -TargetType ([string])
+        $OriginalObject = [System.Version]::new('1.2.3.4')
+        $PreservedObject = Convert-ValueToParameterType -InputValue $OriginalObject -TargetType ([System.Version])
+        if ($null -eq $NullConvertedValue -and $PreservedObject -eq $OriginalObject) {
+            $PassedTestCount++
+            $OutputLines.Add($GlobalIndentationWhitespace + $GlobalItemBulletMarker + 'Null and type compatibility handling verified successfully')
+        }
+        else {
+            $FailedTestCount++
+            $OutputLines.Add($GlobalIndentationWhitespace + $GlobalItemBulletMarker + 'Null and type compatibility handling verification failed')
         }
 
         $OutputLines.Add($GlobalCategoryBulletMarker + $GlobalCategoryExecutionSummaryTitle)

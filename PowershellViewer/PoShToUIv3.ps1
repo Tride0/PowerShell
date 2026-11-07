@@ -556,6 +556,14 @@ $script:StatusBarHotkeyIndicator = $null
 $script:WorkbenchGrid = $null
 $script:ConstructedObjectViewerSplitter = $null
 $script:ConstructedObjectViewerContainer = $null
+$script:ConstructedObject = $null
+
+# Object Construction Engine Definitions
+[string]$StatusMessageNoParameterlessConstructor = 'No parameterless constructor available'
+[string]$StatusMessageConstructSuccess = 'Constructed successfully'
+[string]$StatusMessageNoMatchingConstructor = 'No matching constructor signature found'
+[string]$StatusMessageMissingParametersPrefix = 'Missing parameters: '
+[string]$ConstructorMissingParameterBorderBrush = '#F38BA8'
 
 #endregion #0 Variables
 
@@ -2271,87 +2279,353 @@ function Reset-ArrayIndexes {
     Stop-FunctionMeasurement -FunctionName "Reset-ArrayIndexes"
 } # END function Reset-ArrayIndexes
 
-function Build-Object {
+function Convert-ValueToParameterType {
     param(
-        [ref]$Object,
-        [Switch]$DoNotCreateIfNoParameters
+        $InputValue,
+        [Parameter(Mandatory)][type]$TargetType
     )
-    Start-FunctionMeasurement -FunctionName "Build-Object"
-    $ConstructTitle, $ConstructDescription = (Find-Title $Object.Value).Split('-').Trim()
-    if ($ConstructDescription) {
-        $ConstructDescription = [System.Text.RegularExpressions.Regex]::Replace($ConstructDescription, '\[.*?\]', '[]')
+    Start-FunctionMeasurement -FunctionName 'Convert-ValueToParameterType'
+
+    if ($null -eq $InputValue) {
+        Stop-FunctionMeasurement -FunctionName 'Convert-ValueToParameterType'
+        return $null
     }
 
-    $ContentHeaderBorder = Find-ObjectWhere -Object $Object -FindWhere { $_.Name -eq $ContentHeaderBorderName }
-    $Construct = Find-ObjectWhere -Object $ContentHeaderBorder -FindWhere { $_.Name -eq $ConstructName }
+    if ($TargetType.IsAssignableFrom($InputValue.GetType())) {
+        Stop-FunctionMeasurement -FunctionName 'Convert-ValueToParameterType'
+        return $InputValue
+    }
 
-    #region Parameters
-
-    $ParameterValues = [ordered]@{}
-    [array]$ConstructRequiredParameters = Find-ObjectWhere -Object $Construct -FindWhere { $_.Name -eq $ConstructName }
-    :ConstructRequiredParameters foreach ($ConstructParameter in $ConstructRequiredParameters) {
-        $ParameterName, $ParameterType = (Find-Title $ConstructParameter).Split('-').Trim()
-        $ParameterValue = Build-Object -Object ([ref]$ConstructParameter) -DoNotCreateIfNoParameters
-        if ($null -ne $ParameterValue) {
-            $ParameterValues[$ParameterName] = $ParameterValue
+    try {
+        if ($TargetType.IsEnum) {
+            $ConvertedEnumValue = [System.Enum]::Parse($TargetType, [string]$InputValue, $true)
+            Stop-FunctionMeasurement -FunctionName 'Convert-ValueToParameterType'
+            return $ConvertedEnumValue
         }
-    } # ConstructRequiredParameters
 
-    [array]$OtherParameters = Find-ObjectWhere -Object $Construct -FindWhere { $_.Name -eq $ContentElementName } -DepthMax 1 -DepthWhere { $_.Name -eq $ConstructName }
-    :OtherParameters foreach ($Parameter in $OtherParameters) {
-        $ParameterName, $ParameterType = (Find-Title $Parameter).Split('-').Trim()
-        $CleanParameterType = if ($ParameterType) { [System.Text.RegularExpressions.Regex]::Replace($ParameterType, '\[.*?\]', '[]') } else { $ParameterType }
-        $ParameterValue = Get-ContentValue -Object $Parameter
-        if ($null -ne $ParameterValue) {
-            if ($CleanParameterType -like '*`[]') {
-                $ParameterValues[$ParameterName] += @($ParameterValue)
-            }
-            else {
-                $ParameterValues[$ParameterName] = $ParameterValue
+        if ($TargetType -eq [bool]) {
+            $ConvertedBooleanValue = [System.Convert]::ToBoolean($InputValue)
+            Stop-FunctionMeasurement -FunctionName 'Convert-ValueToParameterType'
+            return $ConvertedBooleanValue
+        }
+
+        if ($TargetType -eq [string]) {
+            $ConvertedStringValue = [string]$InputValue
+            Stop-FunctionMeasurement -FunctionName 'Convert-ValueToParameterType'
+            return $ConvertedStringValue
+        }
+
+        if ($TargetType -eq [int]) {
+            $ConvertedIntegerValue = [System.Convert]::ToInt32($InputValue)
+            Stop-FunctionMeasurement -FunctionName 'Convert-ValueToParameterType'
+            return $ConvertedIntegerValue
+        }
+
+        if ($TargetType -eq [long]) {
+            $ConvertedLongValue = [System.Convert]::ToInt64($InputValue)
+            Stop-FunctionMeasurement -FunctionName 'Convert-ValueToParameterType'
+            return $ConvertedLongValue
+        }
+
+        if ($TargetType -eq [double]) {
+            $ConvertedDoubleValue = [System.Convert]::ToDouble($InputValue)
+            Stop-FunctionMeasurement -FunctionName 'Convert-ValueToParameterType'
+            return $ConvertedDoubleValue
+        }
+
+        if ($TargetType -eq [datetime]) {
+            $ConvertedDateTimeValue = [datetime]::Parse([string]$InputValue)
+            Stop-FunctionMeasurement -FunctionName 'Convert-ValueToParameterType'
+            return $ConvertedDateTimeValue
+        }
+
+        $ConvertedFallbackValue = [System.Management.Automation.LanguagePrimitives]::ConvertTo($InputValue, $TargetType)
+        Stop-FunctionMeasurement -FunctionName 'Convert-ValueToParameterType'
+        return $ConvertedFallbackValue
+    }
+    catch {
+        Add-ScriptExecutionError -Context 'Convert-ValueToParameterType' -ErrorRecord $_
+        Stop-FunctionMeasurement -FunctionName 'Convert-ValueToParameterType'
+        return $null
+    }
+} # END function Convert-ValueToParameterType
+
+function Mark-MissingConstructorParameters {
+    param(
+        [Parameter(Mandatory)]$TargetWrapper,
+        [Parameter(Mandatory)][string[]]$MissingParameterNames
+    )
+    Start-FunctionMeasurement -FunctionName 'Mark-MissingConstructorParameters'
+    Clear-MissingConstructorParameterIndicators -TargetWrapper $TargetWrapper
+
+    $MissingBrush = [System.Windows.Media.BrushConverter]::new().ConvertFromString($ConstructorMissingParameterBorderBrush)
+    foreach ($MissingName in $MissingParameterNames) {
+        $MatchingWrappers = Find-ObjectWhere -Object ([ref]$TargetWrapper) -FindWhere {
+            $_.Name -in @($ContentHeaderBorderName, $ContentBorderName)
+        }
+        if ($MatchingWrappers) {
+            foreach ($WrapperCandidate in @($MatchingWrappers)) {
+                $ResolvedWrapper = Resolve-TargetElement $WrapperCandidate
+                $TitleElement = Get-WrapperHeaderTitleElement -Wrapper $ResolvedWrapper
+                if ($TitleElement) {
+                    $CleanTitle = $TitleElement.Text.TrimEnd(' *')
+                    if ($CleanTitle -eq $MissingName) {
+                        $ResolvedWrapper.BorderBrush = $MissingBrush
+                    }
+                }
             }
         }
-    } # OtherParameters
+    }
+    Stop-FunctionMeasurement -FunctionName 'Mark-MissingConstructorParameters'
+} # END function Mark-MissingConstructorParameters
 
-    if ($DoNotCreateIfNoParameters.IsPresent) {
-        if ($ParameterValues.Keys.Count -eq 0) {
+function Clear-MissingConstructorParameterIndicators {
+    param([Parameter(Mandatory)]$TargetWrapper)
+    Start-FunctionMeasurement -FunctionName 'Clear-MissingConstructorParameterIndicators'
+    $DefaultBorder = [System.Windows.Media.BrushConverter]::new().ConvertFromString($DefaultBorderBrushColor)
+    $MatchingWrappers = Find-ObjectWhere -Object ([ref]$TargetWrapper) -FindWhere {
+        $_.Name -in @($ContentHeaderBorderName, $ContentBorderName)
+    }
+    if ($MatchingWrappers) {
+        foreach ($WrapperCandidate in @($MatchingWrappers)) {
+            $ResolvedWrapper = Resolve-TargetElement $WrapperCandidate
+            if ($ResolvedWrapper -and $ResolvedWrapper.BorderBrush -ne $DefaultBorder) {
+                $ResolvedWrapper.BorderBrush = $DefaultBorder
+            }
+        }
+    }
+    Stop-FunctionMeasurement -FunctionName 'Clear-MissingConstructorParameterIndicators'
+} # END function Clear-MissingConstructorParameterIndicators
+
+function Build-Object {
+    param(
+        [Parameter(Mandatory)][ref]$Object,
+        [switch]$DoNotCreateIfNoParameters
+    )
+    Start-FunctionMeasurement -FunctionName 'Build-Object'
+    $ExecutionStopwatch = [System.Diagnostics.Stopwatch]::StartNew()
+
+    $ConstructTarget = Resolve-TargetElement $Object.Value
+    if (-not $ConstructTarget) {
+        Stop-FunctionMeasurement -FunctionName 'Build-Object'
+        return $null
+    }
+
+    $TargetWrapper = Get-ParentWrapperBorder -Element $ConstructTarget
+    if (-not $TargetWrapper) {
+        if ($ConstructTarget.Name -in @($ContentHeaderBorderName, $ContentBorderName)) {
+            $TargetWrapper = $ConstructTarget
+        }
+        else {
+            $TargetWrapper = $ConstructTarget
+        }
+    }
+
+    Clear-MissingConstructorParameterIndicators -TargetWrapper $TargetWrapper
+
+    $TargetType = Get-WrapperTargetType -Wrapper $TargetWrapper
+    if (-not ($TargetType -is [type])) {
+        try {
+            $TargetType = [type]$TargetType
+        }
+        catch {
+            Add-ScriptExecutionError -Context 'Build-Object' -ErrorRecord "Cannot resolve type for construction: $TargetType"
+            Stop-FunctionMeasurement -FunctionName 'Build-Object'
             return $null
         }
     }
 
-    #endregion Parameters
+    $ConstructContainer = Find-ObjectWhere -Object ([ref]$TargetWrapper) -FindWhere { $_.Name -eq $ConstructName } -FindMax 1
+    if ($ConstructContainer -is [array]) { $ConstructContainer = $ConstructContainer[0] }
+    if (-not $ConstructContainer) { $ConstructContainer = $TargetWrapper }
 
-    try {
-        [array]$TypeConstructors = Get-TypeConstructors -Type $ConstructDescription
+    $FilledParameters = [ordered]@{}
+    $AllDiscoveredParameters = [ordered]@{}
+
+    $ChildWrappers = Find-ObjectWhere -Object ([ref]$ConstructContainer) -FindWhere {
+        $_.Name -in @($ContentHeaderBorderName, $ContentBorderName)
+    } -DepthMax 0
+
+    if ($ChildWrappers) {
+        foreach ($ChildWrapperElement in @($ChildWrappers)) {
+            $ChildWrapper = Resolve-TargetElement $ChildWrapperElement
+            if (-not $ChildWrapper) { continue }
+
+            if (Get-IsDisabled ([ref]$ChildWrapper)) { continue }
+
+            $TitleElement = Get-WrapperHeaderTitleElement -Wrapper $ChildWrapper
+            $ParameterName = if ($TitleElement) { $TitleElement.Text.TrimEnd(' *') } else { '' }
+            if ([string]::IsNullOrWhiteSpace($ParameterName)) { continue }
+
+            $AllDiscoveredParameters[$ParameterName] = $ChildWrapper
+
+            $IsChildConstruct = ($ChildWrapper.Tag -is [hashtable] -and $ChildWrapper.Tag.ContainsKey('IsConstruct') -and $ChildWrapper.Tag.IsConstruct)
+            $ParameterValue = $null
+
+            if ($IsChildConstruct) {
+                $ParameterValue = Build-Object -Object ([ref]$ChildWrapper) -DoNotCreateIfNoParameters
+            }
+            else {
+                $ContentControl = Find-ObjectWhere -Object ([ref]$ChildWrapper) -FindWhere {
+                    $_.Name -in @($ContentElementName, $CustomDateTimePickerName)
+                } -DepthMax 0 -FindMax 1
+                if ($ContentControl -is [array]) { $ContentControl = $ContentControl[0] }
+
+                if ($ContentControl) {
+                    $ResolvedContentControl = Resolve-TargetElement $ContentControl
+                    $ParameterValue = Get-ContentValue -Object $ResolvedContentControl
+                }
+            }
+
+            if ($null -ne $ParameterValue -and -not ([string]::IsNullOrWhiteSpace([string]$ParameterValue))) {
+                $FilledParameters[$ParameterName] = $ParameterValue
+            }
+        }
+    }
+
+    if ($DoNotCreateIfNoParameters -and $FilledParameters.Count -eq 0) {
+        Stop-FunctionMeasurement -FunctionName 'Build-Object'
+        return $null
+    }
+
+    $AvailableConstructors = try {
+        $TargetType.GetConstructors()
     }
     catch {
-        Add-ScriptExecutionError -Context 'Build-Object' -ErrorRecord "[$ConstructDescription] $ConstructTitle : Error getting type constructors: $_"
+        Add-ScriptExecutionError -Context 'Build-Object' -ErrorRecord "Failed to inspect constructors for type $($TargetType.FullName): $_"
+        @()
     }
 
-    if ($TypeConstructors.Constructor -notcontains 1) {
-        if ($ParameterValues.Keys.count -eq 0) {
-            Write-Host "[$(Get-Date)] {Build-Object} [$ConstructDescription] $ConstructTitle : No Parameters" -Fore Cyan
-            return New-Object -TypeName $ConstructDescription
+    $ConstructedInstance = $null
+
+    if ($FilledParameters.Count -eq 0) {
+        $ParameterlessConstructor = $AvailableConstructors | Where-Object { $_.GetParameters().Count -eq 0 } | Select-Object -First 1
+        if ($ParameterlessConstructor) {
+            try {
+                $ConstructedInstance = $ParameterlessConstructor.Invoke(@())
+            }
+            catch {
+                Add-ScriptExecutionError -Context 'Build-Object' -ErrorRecord "Parameterless construction failed for $($TargetType.FullName): $_"
+            }
+        }
+        else {
+            Update-StatusBarStatus -StatusText $StatusMessageNoParameterlessConstructor -ErrorCount 1
+            Add-ScriptExecutionError -Context 'Build-Object' -ErrorRecord "[$($TargetType.FullName)] $StatusMessageNoParameterlessConstructor"
+            Stop-FunctionMeasurement -FunctionName 'Build-Object'
+            return $null
+        }
+    }
+    else {
+        $ExactMatches = [System.Collections.Generic.List[object]]::new()
+        $CandidatesWithMissing = [System.Collections.Generic.List[object]]::new()
+
+        foreach ($CandidateConstructor in $AvailableConstructors) {
+            $Parameters = $CandidateConstructor.GetParameters()
+            $ParameterNames = @($Parameters | ForEach-Object { $_.Name })
+
+            $AllFilledMatch = $true
+            foreach ($FilledKey in $FilledParameters.Keys) {
+                $FoundMatch = $false
+                foreach ($ConstructorParameterName in $ParameterNames) {
+                    if ($ConstructorParameterName.Equals($FilledKey, [System.StringComparison]::OrdinalIgnoreCase)) {
+                        $FoundMatch = $true
+                        break
+                    }
+                }
+                if (-not $FoundMatch) {
+                    $AllFilledMatch = $false
+                    break
+                }
+            }
+
+            if ($AllFilledMatch) {
+                $MissingFromConstructor = [System.Collections.Generic.List[string]]::new()
+                foreach ($ConstructorParameter in $Parameters) {
+                    $FoundInFilled = $false
+                    foreach ($FilledKey in $FilledParameters.Keys) {
+                        if ($ConstructorParameter.Name.Equals($FilledKey, [System.StringComparison]::OrdinalIgnoreCase)) {
+                            $FoundInFilled = $true
+                            break
+                        }
+                    }
+                    if (-not $FoundInFilled) {
+                        $MissingFromConstructor.Add($ConstructorParameter.Name)
+                    }
+                }
+
+                if ($MissingFromConstructor.Count -eq 0) {
+                    $ExactMatches.Add([PSCustomObject]@{
+                        Constructor = $CandidateConstructor
+                        Parameters  = $Parameters
+                    })
+                }
+                else {
+                    $CandidatesWithMissing.Add([PSCustomObject]@{
+                        Constructor       = $CandidateConstructor
+                        Parameters        = $Parameters
+                        MissingParameters = @($MissingFromConstructor)
+                    })
+                }
+            }
+        }
+
+        if ($ExactMatches.Count -gt 0) {
+            $SelectedCandidate = $ExactMatches[0]
+            $ArgumentList = [System.Collections.Generic.List[object]]::new()
+
+            foreach ($TargetParameter in $SelectedCandidate.Parameters) {
+                $MatchingFilledKey = $null
+                foreach ($FilledKey in $FilledParameters.Keys) {
+                    if ($TargetParameter.Name.Equals($FilledKey, [System.StringComparison]::OrdinalIgnoreCase)) {
+                        $MatchingFilledKey = $FilledKey
+                        break
+                    }
+                }
+                $RawValue = $FilledParameters[$MatchingFilledKey]
+                $ConvertedValue = Convert-ValueToParameterType -InputValue $RawValue -TargetType $TargetParameter.ParameterType
+                $ArgumentList.Add($ConvertedValue)
+            }
+
+            try {
+                $ConstructedInstance = $SelectedCandidate.Constructor.Invoke($ArgumentList.ToArray())
+            }
+            catch {
+                Add-ScriptExecutionError -Context 'Build-Object' -ErrorRecord "Constructor invocation failed for $($TargetType.FullName): $_"
+            }
+        }
+        elseif ($CandidatesWithMissing.Count -gt 0) {
+            $SortedCandidates = $CandidatesWithMissing | Sort-Object { $_.MissingParameters.Count }
+            $ClosestCandidate = $SortedCandidates[0]
+            $MissingNames = @($ClosestCandidate.MissingParameters)
+
+            Mark-MissingConstructorParameters -TargetWrapper $TargetWrapper -MissingParameterNames $MissingNames
+            $MissingText = "$($StatusMessageMissingParametersPrefix)$($MissingNames -join ', ')"
+            Update-StatusBarStatus -StatusText $MissingText -ErrorCount 1
+            Add-ScriptExecutionError -Context 'Build-Object' -ErrorRecord "[$($TargetType.FullName)] $MissingText"
+            Stop-FunctionMeasurement -FunctionName 'Build-Object'
+            return $null
+        }
+        else {
+            Update-StatusBarStatus -StatusText $StatusMessageNoMatchingConstructor -ErrorCount 1
+            Add-ScriptExecutionError -Context 'Build-Object' -ErrorRecord "[$($TargetType.FullName)] $StatusMessageNoMatchingConstructor"
+            Stop-FunctionMeasurement -FunctionName 'Build-Object'
+            return $null
         }
     }
 
-    [array]$TypeConstructorsGroups = $TypeConstructors | Group-Object Constructor | Where-Object {
-        $_.Count -eq $ParameterValues.Count
+    $ExecutionStopwatch.Stop()
+    $ElapsedMilliseconds = $ExecutionStopwatch.Elapsed.TotalMilliseconds
+
+    if ($null -ne $ConstructedInstance) {
+        $script:ConstructedObject = $ConstructedInstance
+        Update-StatusBarStatus -StatusText $StatusMessageConstructSuccess -ErrorCount 0
+        Update-StatusBarDuration -DurationMilliseconds $ElapsedMilliseconds
+
+        Set-ConstructedObjectViewerPaneVisibility -IsVisible $true
     }
 
-    :TypeConstructorsGroups foreach ($ConstructorGroup in $TypeConstructorsGroups) {
-        # Compare what we have vs what constructors can use all provided parameters
-        [array]$RequiredParameters = Compare-Object @($ConstructorGroup.Group.Name) @($ParameterValues.Keys) | Where-Object {
-            $_.SideIndicator -ne '=='
-        }
-
-        if ($RequiredParameters.Count -eq 0) {
-            Write-Host "[$(Get-Date)] {Build-Object} [$ConstructDescription] $ConstructTitle : $($ConstructorGroup.Group.Name)" -Fore Cyan
-            return New-Object $ConstructDescription -ArgumentList @($ParameterValues.Values)
-        }
-    } # TypeConstructorsGroups
-
-    Write-Host '[FIN] Build-Object'
-    Stop-FunctionMeasurement -FunctionName "Build-Object"
+    Stop-FunctionMeasurement -FunctionName 'Build-Object'
+    return $ConstructedInstance
 } # END function Build-Object
 
 function Add-ContentToWrapper {
@@ -10902,6 +11176,48 @@ function Clear-FormItemModificationIndicators {
     Stop-FunctionMeasurement -FunctionName 'Clear-FormItemModificationIndicators'
 } # END function Clear-FormItemModificationIndicators
 
+function Set-ConstructedObjectViewerPaneVisibility {
+    param([Parameter(Mandatory)][bool]$IsVisible)
+    Start-FunctionMeasurement -FunctionName 'Set-ConstructedObjectViewerPaneVisibility'
+    if (-not $script:WorkbenchGrid -or -not $script:ConstructedObjectViewerContainer) {
+        Stop-FunctionMeasurement -FunctionName 'Set-ConstructedObjectViewerPaneVisibility'
+        return
+    }
+
+    if ($IsVisible) {
+        $script:ConstructedObjectViewerContainer.Visibility = [System.Windows.Visibility]::Visible
+        if ($script:ConstructedObjectViewerSplitter) {
+            $script:ConstructedObjectViewerSplitter.Visibility = [System.Windows.Visibility]::Visible
+        }
+        if ($script:WorkbenchGrid.ColumnDefinitions.Count -ge 3) {
+            $script:WorkbenchGrid.ColumnDefinitions[1].Width = [System.Windows.GridLength]::new(4, [System.Windows.GridUnitType]::Pixel)
+            $script:WorkbenchGrid.ColumnDefinitions[2].Width = [System.Windows.GridLength]::new(1, [System.Windows.GridUnitType]::Star)
+        }
+        if ($BaseWindow) {
+            $TargetExpandedWidth = [math]::Max($BaseWindow.Width * 2, 900)
+            $AvailableWorkAreaWidth = [System.Windows.SystemParameters]::WorkArea.Width
+            if ($TargetExpandedWidth -gt $AvailableWorkAreaWidth) {
+                $TargetExpandedWidth = $AvailableWorkAreaWidth
+            }
+            if ($BaseWindow.Width -lt $TargetExpandedWidth) {
+                $BaseWindow.Width = $TargetExpandedWidth
+            }
+        }
+    }
+    else {
+        $script:ConstructedObjectViewerContainer.Visibility = [System.Windows.Visibility]::Collapsed
+        if ($script:ConstructedObjectViewerSplitter) {
+            $script:ConstructedObjectViewerSplitter.Visibility = [System.Windows.Visibility]::Collapsed
+        }
+        if ($script:WorkbenchGrid.ColumnDefinitions.Count -ge 3) {
+            $script:WorkbenchGrid.ColumnDefinitions[1].Width = [System.Windows.GridLength]::new(0, [System.Windows.GridUnitType]::Pixel)
+            $script:WorkbenchGrid.ColumnDefinitions[2].Width = [System.Windows.GridLength]::new(0, [System.Windows.GridUnitType]::Pixel)
+        }
+    }
+
+    Stop-FunctionMeasurement -FunctionName 'Set-ConstructedObjectViewerPaneVisibility'
+} # END function Set-ConstructedObjectViewerPaneVisibility
+
 function Toggle-ConstructedObjectViewerPane {
     Start-FunctionMeasurement -FunctionName 'Toggle-ConstructedObjectViewerPane'
     if (-not $script:WorkbenchGrid -or -not $script:ConstructedObjectViewerContainer) {
@@ -10910,23 +11226,7 @@ function Toggle-ConstructedObjectViewerPane {
     }
 
     $IsCurrentlyVisible = $script:ConstructedObjectViewerContainer.Visibility -eq [System.Windows.Visibility]::Visible
-    $NewVisibility = if ($IsCurrentlyVisible) { [System.Windows.Visibility]::Collapsed } else { [System.Windows.Visibility]::Visible }
-
-    $script:ConstructedObjectViewerContainer.Visibility = $NewVisibility
-    if ($script:ConstructedObjectViewerSplitter) {
-        $script:ConstructedObjectViewerSplitter.Visibility = $NewVisibility
-    }
-
-    if ($WorkbenchGrid.ColumnDefinitions.Count -ge 3) {
-        if ($IsCurrentlyVisible) {
-            $WorkbenchGrid.ColumnDefinitions[1].Width = [System.Windows.GridLength]::new(0, [System.Windows.GridUnitType]::Pixel)
-            $WorkbenchGrid.ColumnDefinitions[2].Width = [System.Windows.GridLength]::new(0, [System.Windows.GridUnitType]::Pixel)
-        }
-        else {
-            $WorkbenchGrid.ColumnDefinitions[1].Width = [System.Windows.GridLength]::new(4, [System.Windows.GridUnitType]::Pixel)
-            $WorkbenchGrid.ColumnDefinitions[2].Width = [System.Windows.GridLength]::new(1, [System.Windows.GridUnitType]::Star)
-        }
-    }
+    Set-ConstructedObjectViewerPaneVisibility -IsVisible (-not $IsCurrentlyVisible)
 
     Stop-FunctionMeasurement -FunctionName 'Toggle-ConstructedObjectViewerPane'
 } # END function Toggle-ConstructedObjectViewerPane
