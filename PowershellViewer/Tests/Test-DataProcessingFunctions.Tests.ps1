@@ -27,7 +27,8 @@ $GlobalTargetFunctionNames = @(
     "Get-MenuActionKeyBindingsConfiguration",
     "Save-MenuActionKeyBindingsConfiguration",
     "Reset-MenuActionKeyBindingsConfiguration",
-    "Convert-ValueToParameterType"
+    "Convert-ValueToParameterType",
+    "ConvertTo-SafeJsonRepresentation"
 )
 
 $GlobalPropertyNameIdentifier = "Identifier"
@@ -298,6 +299,34 @@ function Invoke-DataProcessingFunctionTests {
         else {
             $FailedTestCount++
             $OutputLines.Add($GlobalIndentationWhitespace + $GlobalItemBulletMarker + 'Null and type compatibility handling verification failed')
+        }
+
+        # Test 14: ConvertTo-SafeJsonRepresentation serialization of standard object
+        $TotalTestCount++
+        $StandardTestObject = @{ Name = 'Sample'; Value = 123 }
+        $SafeJsonOutput = ConvertTo-SafeJsonRepresentation -InputTargetObject $StandardTestObject -SerializationDepth 5
+        if ($SafeJsonOutput -match '"Name":\s*"Sample"' -and $SafeJsonOutput -match '"Value":\s*123') {
+            $PassedTestCount++
+            $OutputLines.Add($GlobalIndentationWhitespace + $GlobalItemBulletMarker + 'Safe JSON representation serialization verified successfully')
+        }
+        else {
+            $FailedTestCount++
+            $OutputLines.Add($GlobalIndentationWhitespace + $GlobalItemBulletMarker + 'Safe JSON representation serialization verification failed')
+        }
+
+        # Test 15: ConvertTo-SafeJsonRepresentation circular reference detection and substitution
+        $TotalTestCount++
+        $CircularObjectPrimary = @{ Name = 'Primary' }
+        $CircularObjectSecondary = @{ Name = 'Secondary'; Parent = $CircularObjectPrimary }
+        $CircularObjectPrimary['Child'] = $CircularObjectSecondary
+        $CircularReferenceResult = ConvertTo-SafeJsonRepresentation -InputTargetObject $CircularObjectPrimary -SerializationDepth 5
+        if ($CircularReferenceResult -match '\[Circular Reference Detected:') {
+            $PassedTestCount++
+            $OutputLines.Add($GlobalIndentationWhitespace + $GlobalItemBulletMarker + 'Circular reference detection and label substitution verified successfully')
+        }
+        else {
+            $FailedTestCount++
+            $OutputLines.Add($GlobalIndentationWhitespace + $GlobalItemBulletMarker + 'Circular reference detection and label substitution verification failed')
         }
 
         $OutputLines.Add($GlobalCategoryBulletMarker + $GlobalCategoryExecutionSummaryTitle)

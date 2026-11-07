@@ -583,6 +583,9 @@ $script:ConstructedObject = $null
 [string]$ObjectViewerMethodButtonBackgroundBrush = '#89B4FA'
 [string]$ObjectViewerMethodButtonForegroundBrush = '#11111B'
 [string]$ConstructedViewerInspectCollectionButtonText = '🔍 View Collection'
+[string]$ConstructedViewerClearReturnDrawerButtonText = 'Clear Output'
+[string]$ConstructedViewerSaveCollectionButtonText = 'Save Collection Changes'
+[string]$ConstructedViewerCloseButtonText = 'Close'
 [string]$CollectionCountPrefix = 'Count: '
 [int]$MaximumJsonSerializationDepth = 100
 
@@ -6546,7 +6549,7 @@ function Set-ElementHighlight {
         [Parameter(Mandatory)][ref]$Element,
         [ValidateSet('Match', 'Active')][string]$HighlightType = 'Match',
         [string]$Query = '',
-        [regex]$CompiledRegularExpression = $null
+        [Alias('CompiledRegex')][regex]$CompiledRegularExpression = $null
     )
     Start-FunctionMeasurement -FunctionName 'Set-ElementHighlight'
     $Target = Resolve-TargetElement $Element
@@ -6702,7 +6705,7 @@ function Test-ElementMatchesQuery {
     param(
         [Parameter(Mandatory)]$Element,
         [Parameter(Mandatory)][string]$Query,
-        [regex]$CompiledRegularExpression = $null
+        [Alias('CompiledRegex')][regex]$CompiledRegularExpression = $null
     )
     Start-FunctionMeasurement -FunctionName "Test-ElementMatchesQuery"
     if ([string]::IsNullOrWhiteSpace($Query) -and $null -eq $CompiledRegularExpression) { return $false }
@@ -6921,7 +6924,7 @@ function Invoke-SearchExecution {
 
     $MatchedElements = [System.Collections.ArrayList]@()
     :Children foreach ($Child in @($ContentSlot.Children)) {
-        $Matches = Test-ElementMatchesQuery -Element $Child -Query $Query -CompiledRegex $CompiledRegularExpression
+        $Matches = Test-ElementMatchesQuery -Element $Child -Query $Query -CompiledRegularExpression $CompiledRegularExpression
         if ($Matches) {
             :Matches foreach ($MatchItem in $Matches) {
                 if (-not $MatchedElements.Contains($MatchItem)) {
@@ -6944,7 +6947,7 @@ function Invoke-SearchExecution {
     $IsSearchBarVisible = ($SearchBar.Visibility -eq 'Visible')
     if ($IsSearchBarVisible) {
         :Matches foreach ($Match in $MatchedElements) {
-            Set-ElementHighlight -Element ([ref]$Match) -HighlightType 'Match' -Query $Query -CompiledRegex $CompiledRegularExpression
+            Set-ElementHighlight -Element ([ref]$Match) -HighlightType 'Match' -Query $Query -CompiledRegularExpression $CompiledRegularExpression
         }
 
     }
@@ -6952,7 +6955,7 @@ function Invoke-SearchExecution {
     $SearchBar.Tag.Matches = $MatchedElements
     $SearchBar.Tag.CurrentIndex = 0
     if ($IsSearchBarVisible) {
-        Set-ElementHighlight -Element ([ref]$MatchedElements[0]) -HighlightType 'Active' -Query $Query -CompiledRegex $CompiledRegularExpression
+        Set-ElementHighlight -Element ([ref]$MatchedElements[0]) -HighlightType 'Active' -Query $Query -CompiledRegularExpression $CompiledRegularExpression
         $MatchedElements[0].BringIntoView()
     
     }
@@ -6989,7 +6992,7 @@ function Step-SearchMatch {
     $CompiledRegularExpression = if ($SearchBar.Tag -and $SearchBar.Tag.ContainsKey('CompiledRegex')) { $SearchBar.Tag.CompiledRegex } else { $null }
 
     if ($CurrentIndex -ge 0 -and $CurrentIndex -lt $Matches.Count) {
-        Set-ElementHighlight -Element ([ref]$Matches[$CurrentIndex]) -HighlightType 'Match' -Query $Query -CompiledRegex $CompiledRegularExpression
+        Set-ElementHighlight -Element ([ref]$Matches[$CurrentIndex]) -HighlightType 'Match' -Query $Query -CompiledRegularExpression $CompiledRegularExpression
     }
 
     if ($Direction -eq 'Next') {
@@ -7000,7 +7003,7 @@ function Step-SearchMatch {
     }
 
     $SearchBar.Tag.CurrentIndex = $NewIndex
-    Set-ElementHighlight -Element ([ref]$Matches[$NewIndex]) -HighlightType 'Active' -Query $Query -CompiledRegex $CompiledRegularExpression
+    Set-ElementHighlight -Element ([ref]$Matches[$NewIndex]) -HighlightType 'Active' -Query $Query -CompiledRegularExpression $CompiledRegularExpression
     $Matches[$NewIndex].BringIntoView()
 
     $CountBlock = if ($SearchBar.Tag -is [hashtable] -and $SearchBar.Tag.ContainsKey('SearchCount') -and $SearchBar.Tag.SearchCount) {
@@ -7189,11 +7192,11 @@ function Set-WrapperSearchState {
                         $CompiledRegularExpression = if ($SearchBar.Tag.ContainsKey('CompiledRegex')) { $SearchBar.Tag.CompiledRegex } else { $null }
 
                         if ($OldIndex -ge 0 -and $OldIndex -lt $MatchCount) {
-                            Set-ElementHighlight -Element ([ref]$SearchBar.Tag.Matches[$OldIndex]) -HighlightType 'Match' -Query $Query -CompiledRegex $CompiledRegularExpression
+                            Set-ElementHighlight -Element ([ref]$SearchBar.Tag.Matches[$OldIndex]) -HighlightType 'Match' -Query $Query -CompiledRegularExpression $CompiledRegularExpression
                         }
 
                         $SearchBar.Tag.CurrentIndex = $TargetCurrentIndex
-                        Set-ElementHighlight -Element ([ref]$SearchBar.Tag.Matches[$TargetCurrentIndex]) -HighlightType 'Active' -Query $Query -CompiledRegex $CompiledRegularExpression
+                        Set-ElementHighlight -Element ([ref]$SearchBar.Tag.Matches[$TargetCurrentIndex]) -HighlightType 'Active' -Query $Query -CompiledRegularExpression $CompiledRegularExpression
                         $SearchBar.Tag.Matches[$TargetCurrentIndex].BringIntoView()
 
                         $CountBlock = Find-ObjectWhere -Object ([ref]$SearchBar) -FindWhere { $_.Name -like "*$SearchCountNameSuffix" } -FindMax 1
@@ -11208,10 +11211,40 @@ function Clear-FormItemModificationIndicators {
     Stop-FunctionMeasurement -FunctionName 'Clear-FormItemModificationIndicators'
 } # END function Clear-FormItemModificationIndicators
 
+function ConvertTo-SafeJsonRepresentation {
+    param(
+        [Parameter(Mandatory)]$InputTargetObject,
+        [int]$SerializationDepth = 100
+    )
+    Start-FunctionMeasurement -FunctionName 'ConvertTo-SafeJsonRepresentation'
+    try {
+        $JsonResult = ConvertTo-Json -InputObject $InputTargetObject -Depth $SerializationDepth -WarningAction Stop -ErrorAction Stop
+        Stop-FunctionMeasurement -FunctionName 'ConvertTo-SafeJsonRepresentation'
+        return $JsonResult
+    }
+    catch {
+        $ExceptionMessage = $_.Exception.Message
+        if ($ExceptionMessage -match 'circular reference' -or $ExceptionMessage -match 'cycle' -or $ExceptionMessage -match 'exceeded the set depth') {
+            $TargetType = if ($null -ne $InputTargetObject) { $InputTargetObject.GetType().FullName } else { 'null' }
+            $TargetHashCode = if ($null -ne $InputTargetObject) { $InputTargetObject.GetHashCode() } else { 0 }
+            $ReferenceLabel = "[Circular Reference Detected: $TargetType (Identifier: $TargetHashCode)]"
+            Stop-FunctionMeasurement -FunctionName 'ConvertTo-SafeJsonRepresentation'
+            return $ReferenceLabel
+        }
+        else {
+            $FallbackText = if ($null -ne $InputTargetObject) { [string]$InputTargetObject } else { '' }
+            Stop-FunctionMeasurement -FunctionName 'ConvertTo-SafeJsonRepresentation'
+            return $FallbackText
+        }
+    }
+} # END function ConvertTo-SafeJsonRepresentation
+
 function Show-CollectionViewerDialog {
     param(
         [Parameter(Mandatory)][string]$PropertyName,
-        $CollectionValue
+        $CollectionValue,
+        $TargetObject = $null,
+        [System.Reflection.PropertyInfo]$PropertyInformation = $null
     )
     Start-FunctionMeasurement -FunctionName 'Show-CollectionViewerDialog'
     if ($null -eq $CollectionValue) {
@@ -11219,7 +11252,11 @@ function Show-CollectionViewerDialog {
         return
     }
 
-    $CollectionItems = @($CollectionValue)
+    $CollectionItems = [System.Collections.ArrayList]::new()
+    foreach ($Item in $CollectionValue) {
+        [void]$CollectionItems.Add($Item)
+    }
+
     if ($CollectionItems.Count -eq 0) {
         if ('System.Windows.MessageBox' -as [type]) {
             [void][System.Windows.MessageBox]::Show("Collection '$PropertyName' contains zero items.", $PropertyName)
@@ -11230,33 +11267,218 @@ function Show-CollectionViewerDialog {
 
     $DialogWindow = New-BaseWindow -Parameters @{
         Title                 = "Collection Viewer - $PropertyName"
-        Width                 = 600
-        Height                = 400
+        Width                 = 700
+        Height                = 500
         WindowStartupLocation = 'CenterOwner'
         Owner                 = $BaseWindow
         Background            = $MainWindowBackgroundColor
     }
 
+    $RootGrid = [System.Windows.Controls.Grid]::new()
+    $HeaderRowDefinition = [System.Windows.Controls.RowDefinition]::new()
+    $HeaderRowDefinition.Height = [System.Windows.GridLength]::Auto
+    $ContentRowDefinition = [System.Windows.Controls.RowDefinition]::new()
+    $ContentRowDefinition.Height = [System.Windows.GridLength]::new(1, [System.Windows.GridUnitType]::Star)
+    $FooterRowDefinition = [System.Windows.Controls.RowDefinition]::new()
+    $FooterRowDefinition.Height = [System.Windows.GridLength]::Auto
+    $RootGrid.RowDefinitions.Add($HeaderRowDefinition)
+    $RootGrid.RowDefinitions.Add($ContentRowDefinition)
+    $RootGrid.RowDefinitions.Add($FooterRowDefinition)
+
+    $HeaderBlock = New-BaseTextBlock @{
+        Text              = "Collection: $PropertyName ($($CollectionItems.Count) items)"
+        Foreground        = $StatusBarTextForegroundBrush
+        FontWeight        = 'Bold'
+        FontSize          = 13
+        Margin            = 8
+        VerticalAlignment = 'Center'
+    }
+    [System.Windows.Controls.Grid]::SetRow($HeaderBlock, 0)
+    [void]$RootGrid.Children.Add($HeaderBlock)
+
     $DialogScrollViewer = New-BaseScrollViewer @{
         VerticalScrollBarVisibility   = 'Auto'
         HorizontalScrollBarVisibility = 'Auto'
+        Margin                        = 4
+    }
+    [System.Windows.Controls.Grid]::SetRow($DialogScrollViewer, 1)
+
+    $ItemsStackPanel = New-BaseStackPanel @{
+        Orientation = 'Vertical'
+        Margin      = 4
     }
 
-    $DialogTextBox = New-BaseTextBox @{
-        IsReadOnly                  = $true
-        TextWrapping                = 'Wrap'
-        AcceptsReturn               = $true
-        Background                  = [System.Windows.Media.BrushConverter]::new().ConvertFromString($ObjectViewerReturnDrawerBackgroundBrush)
-        Foreground                  = $ControlForegroundLightColor
-        FontFamily                  = $FontFamily
-        FontSize                    = 11
-        Padding                     = 6
-        Text                        = (ConvertTo-Json -InputObject $CollectionItems -Depth $MaximumJsonSerializationDepth)
-        VerticalScrollBarVisibility = 'Auto'
+    $ItemInputEntries = [System.Collections.ArrayList]::new()
+
+    for ($Index = 0; $Index -lt $CollectionItems.Count; $Index++) {
+        $CurrentItem = $CollectionItems[$Index]
+
+        $ItemRowBorder = New-BaseBorder @{
+            BorderBrush     = $ObjectViewerPropertyRowBorderBrush
+            BorderThickness = 1
+            CornerRadius    = 2
+            Margin          = 2
+            Padding         = 4
+        }
+
+        $ItemRowDockPanel = New-BaseDockPanel @{
+            LastChildFill = $true
+        }
+
+        $IndexLabel = New-BaseTextBlock @{
+            Text              = "[$Index]"
+            Foreground        = $ControlForegroundMutedColor
+            FontSize          = 11
+            FontWeight        = 'Bold'
+            Width             = 45
+            VerticalAlignment = 'Center'
+        }
+        [System.Windows.Controls.DockPanel]::SetDock($IndexLabel, [System.Windows.Controls.Dock]::Left)
+        [void]$ItemRowDockPanel.Children.Add($IndexLabel)
+
+        $ItemTypeLabel = New-BaseTextBlock @{
+            Text              = if ($null -ne $CurrentItem) { "[$($CurrentItem.GetType().Name)]" } else { '[Null]' }
+            Foreground        = $ControlForegroundMutedColor
+            FontSize          = 10
+            Width             = 90
+            VerticalAlignment = 'Center'
+            Margin            = 4
+        }
+        [System.Windows.Controls.DockPanel]::SetDock($ItemTypeLabel, [System.Windows.Controls.Dock]::Right)
+        [void]$ItemRowDockPanel.Children.Add($ItemTypeLabel)
+
+        $ItemValueText = if ($null -eq $CurrentItem) {
+            ''
+        }
+        elseif ($CurrentItem -is [string]) {
+            $CurrentItem
+        }
+        else {
+            ConvertTo-SafeJsonRepresentation -InputTargetObject $CurrentItem -SerializationDepth 10
+        }
+
+        $ItemTextBox = New-BaseTextBox @{
+            Text                        = $ItemValueText
+            Foreground                  = $ControlForegroundLightColor
+            Background                  = $StatusBarDefaultBackgroundBrush
+            BorderBrush                 = $ObjectViewerPropertyRowBorderBrush
+            BorderThickness             = 1
+            FontSize                    = 11
+            Padding                     = 4
+            Margin                      = 2
+            AcceptsReturn               = $true
+            MaxHeight                   = 80
+            VerticalScrollBarVisibility = 'Auto'
+        }
+        [void]$ItemRowDockPanel.Children.Add($ItemTextBox)
+
+        $ItemRowBorder.Child = $ItemRowDockPanel
+        [void]$ItemsStackPanel.Children.Add($ItemRowBorder)
+
+        [void]$ItemInputEntries.Add([PSCustomObject]@{
+            Index        = $Index
+            TextBox      = $ItemTextBox
+            OriginalItem = $CurrentItem
+        })
     }
 
-    $DialogScrollViewer.Content = $DialogTextBox
-    $DialogWindow.Content = $DialogScrollViewer
+    $DialogScrollViewer.Content = $ItemsStackPanel
+    [void]$RootGrid.Children.Add($DialogScrollViewer)
+
+    $FooterDockPanel = New-BaseDockPanel @{
+        LastChildFill = $false
+        Margin        = 6
+    }
+    [System.Windows.Controls.Grid]::SetRow($FooterDockPanel, 2)
+
+    $CloseButton = New-BaseButton @{
+        Content             = $ConstructedViewerCloseButtonText
+        Foreground          = $ControlForegroundLightColor
+        Background          = $StatusBarDefaultBackgroundBrush
+        Padding             = 6
+        Margin              = 4
+        HorizontalAlignment = 'Right'
+    }
+    [System.Windows.Controls.DockPanel]::SetDock($CloseButton, [System.Windows.Controls.Dock]::Right)
+    $CloseButton.Add_Click({
+        $DialogWindow.Close()
+    })
+    [void]$FooterDockPanel.Children.Add($CloseButton)
+
+    $SaveButton = New-BaseButton @{
+        Content             = $ConstructedViewerSaveCollectionButtonText
+        Foreground          = [System.Windows.Media.BrushConverter]::new().ConvertFromString($ObjectViewerMethodButtonForegroundBrush)
+        Background          = [System.Windows.Media.BrushConverter]::new().ConvertFromString($ObjectViewerMethodButtonBackgroundBrush)
+        FontWeight          = 'Bold'
+        Padding             = 6
+        Margin              = 4
+        HorizontalAlignment = 'Right'
+    }
+    [System.Windows.Controls.DockPanel]::SetDock($SaveButton, [System.Windows.Controls.Dock]::Right)
+
+    $SaveButton.Add_Click({
+        try {
+            $TargetElementType = if ($PropertyInformation -and $PropertyInformation.PropertyType.IsArray) {
+                $PropertyInformation.PropertyType.GetElementType()
+            }
+            elseif ($PropertyInformation -and $PropertyInformation.PropertyType.IsGenericType) {
+                $PropertyInformation.PropertyType.GetGenericArguments()[0]
+            }
+            else {
+                [object]
+            }
+
+            $UpdatedItemsList = [System.Collections.ArrayList]::new()
+            for ($Index = 0; $Index -lt $ItemInputEntries.Count; $Index++) {
+                $Entry = $ItemInputEntries[$Index]
+                $RawText = $Entry.TextBox.Text
+                $ConvertedItem = Convert-ValueToParameterType -InputValue $RawText -TargetType $TargetElementType
+                [void]$UpdatedItemsList.Add($ConvertedItem)
+            }
+
+            if ($CollectionValue -is [System.Collections.IList] -and -not $CollectionValue.IsFixedSize -and -not $CollectionValue.IsReadOnly) {
+                $CollectionValue.Clear()
+                foreach ($UpdatedItem in $UpdatedItemsList) {
+                    [void]$CollectionValue.Add($UpdatedItem)
+                }
+            }
+            elseif ($CollectionValue -is [System.Collections.IList] -and $CollectionValue.IsFixedSize -and -not $CollectionValue.IsReadOnly) {
+                for ($Index = 0; $Index -lt [math]::Min($CollectionValue.Count, $UpdatedItemsList.Count); $Index++) {
+                    $CollectionValue[$Index] = $UpdatedItemsList[$Index]
+                }
+            }
+
+            if ($TargetObject -and $PropertyInformation -and $PropertyInformation.CanWrite) {
+                $TargetPropertyType = $PropertyInformation.PropertyType
+                if ($TargetPropertyType.IsArray) {
+                    $TypedArray = [System.Array]::CreateInstance($TargetElementType, $UpdatedItemsList.Count)
+                    for ($Index = 0; $Index -lt $UpdatedItemsList.Count; $Index++) {
+                        $TypedArray.SetValue($UpdatedItemsList[$Index], $Index)
+                    }
+                    $PropertyInformation.SetValue($TargetObject, $TypedArray, $null)
+                }
+                elseif ($TargetPropertyType.IsAssignableFrom($UpdatedItemsList.GetType())) {
+                    $PropertyInformation.SetValue($TargetObject, $UpdatedItemsList, $null)
+                }
+            }
+
+            Update-StatusBarStatus -StatusText "Updated collection '$PropertyName'" -ErrorCount 0
+            if ('System.Windows.MessageBox' -as [type]) {
+                [void][System.Windows.MessageBox]::Show("Collection '$PropertyName' saved successfully.", $PropertyName)
+            }
+        }
+        catch {
+            Add-ScriptExecutionError -Context 'Show-CollectionViewerDialog.Save' -ErrorRecord $_
+            Update-StatusBarStatus -StatusText "Error saving collection '$PropertyName'" -ErrorCount 1
+            if ('System.Windows.MessageBox' -as [type]) {
+                [void][System.Windows.MessageBox]::Show("Error saving collection: $($_.Exception.Message)", 'Error')
+            }
+        }
+    })
+    [void]$FooterDockPanel.Children.Add($SaveButton)
+
+    [void]$RootGrid.Children.Add($FooterDockPanel)
+    $DialogWindow.Content = $RootGrid
     [void]$DialogWindow.ShowDialog()
 
     Stop-FunctionMeasurement -FunctionName 'Show-CollectionViewerDialog'
@@ -11280,12 +11502,7 @@ function Show-ConstructedObjectMethodReturn {
         $ResultValue
     }
     else {
-        try {
-            ConvertTo-Json -InputObject $ResultValue -Depth $MaximumJsonSerializationDepth -ErrorAction Stop
-        }
-        catch {
-            $ResultValue.ToString()
-        }
+        ConvertTo-SafeJsonRepresentation -InputTargetObject $ResultValue -SerializationDepth $MaximumJsonSerializationDepth
     }
 
     $script:ConstructedObjectReturnDrawer.Text = "[$([DateTime]::Now.ToString('HH:mm:ss'))] $($MethodName):`n$($DisplayText)"
@@ -11420,13 +11637,8 @@ function New-ConstructedObjectViewer {
     }
     $CopyMenuItem.Add_Click({
         if ($script:ConstructedObject) {
-            try {
-                $SerializedJson = ConvertTo-Json -InputObject $script:ConstructedObject -Depth $MaximumJsonSerializationDepth -ErrorAction Stop
-                [System.Windows.Clipboard]::SetText($SerializedJson)
-            }
-            catch {
-                [System.Windows.Clipboard]::SetText([string]$script:ConstructedObject)
-            }
+            $SerializedJson = ConvertTo-SafeJsonRepresentation -InputTargetObject $script:ConstructedObject -SerializationDepth $MaximumJsonSerializationDepth
+            [System.Windows.Clipboard]::SetText($SerializedJson)
         }
     })
     [void]$ObjectMenuItemRoot.Items.Add($CopyMenuItem)
@@ -11441,7 +11653,7 @@ function New-ConstructedObjectViewer {
             $SaveDialog.Filter = 'JSON files (*.json)|*.json|All files (*.*)|*.*'
             $SaveDialog.FileName = "$($TargetObjectType.Name).json"
             if ($SaveDialog.ShowDialog() -eq $true) {
-                $SerializedJson = ConvertTo-Json -InputObject $script:ConstructedObject -Depth $MaximumJsonSerializationDepth
+                $SerializedJson = ConvertTo-SafeJsonRepresentation -InputTargetObject $script:ConstructedObject -SerializationDepth $MaximumJsonSerializationDepth
                 Set-Content -LiteralPath $SaveDialog.FileName -Value $SerializedJson -Encoding UTF8
             }
         }
@@ -11576,9 +11788,10 @@ function New-ConstructedObjectViewer {
 
             $TargetCollectionValue = $CurrentPropertyValue
             $TargetPropertyName = $PropertyInfo.Name
+            $TargetPropertyInformation = $PropertyInfo
             $InspectCollectionButton.Add_Click({
                 param($Sender, $RoutedEventArgs)
-                Show-CollectionViewerDialog -PropertyName $TargetPropertyName -CollectionValue $TargetCollectionValue
+                Show-CollectionViewerDialog -PropertyName $TargetPropertyName -CollectionValue $TargetCollectionValue -TargetObject $script:ConstructedObject -PropertyInformation $TargetPropertyInformation
             })
             [void]$CollectionDisplayStack.Children.Add($InspectCollectionButton)
 
@@ -11773,12 +11986,46 @@ function New-ConstructedObjectViewer {
     # Section 4: Return Drawer Container (at bottom of pane)
     $ReturnExpander = New-BaseExpander @{
         Name        = 'Constructed_Object_Return_Drawer_Expander'
-        Header      = $ConstructedViewerReturnDrawerHeader
         IsExpanded  = $false
         Foreground  = $StatusBarTextForegroundBrush
         FontWeight  = 'Bold'
         Margin      = 2
     }
+
+    $ReturnHeaderDockPanel = New-BaseDockPanel @{
+        LastChildFill = $true
+    }
+
+    $ClearReturnDrawerButton = New-BaseButton @{
+        Content             = $ConstructedViewerClearReturnDrawerButtonText
+        Foreground          = $ControlForegroundLightColor
+        Background          = $StatusBarDefaultBackgroundBrush
+        BorderBrush         = $ObjectViewerPropertyRowBorderBrush
+        BorderThickness     = 1
+        FontSize            = 10
+        Padding             = 3
+        Margin              = 2
+        HorizontalAlignment = 'Right'
+    }
+    [System.Windows.Controls.DockPanel]::SetDock($ClearReturnDrawerButton, [System.Windows.Controls.Dock]::Right)
+    $ClearReturnDrawerButton.Add_Click({
+        param($Sender, $RoutedEventArgs)
+        $RoutedEventArgs.Handled = $true
+        if ($script:ConstructedObjectReturnDrawer) {
+            $script:ConstructedObjectReturnDrawer.Text = ''
+        }
+    })
+    [void]$ReturnHeaderDockPanel.Children.Add($ClearReturnDrawerButton)
+
+    $ReturnHeaderTitleTextBlock = New-BaseTextBlock @{
+        Text              = $ConstructedViewerReturnDrawerHeader
+        Foreground        = $StatusBarTextForegroundBrush
+        FontWeight        = 'Bold'
+        VerticalAlignment = 'Center'
+    }
+    [void]$ReturnHeaderDockPanel.Children.Add($ReturnHeaderTitleTextBlock)
+
+    $ReturnExpander.Header = $ReturnHeaderDockPanel
 
     $script:ConstructedObjectReturnDrawer = New-BaseTextBox @{
         Name            = 'Constructed_Object_Return_Drawer_Text'
