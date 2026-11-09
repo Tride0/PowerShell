@@ -588,11 +588,20 @@ $script:ConstructedObject = $null
 [string]$ConstructedViewerCloseButtonText = 'Close'
 [string]$CollectionCountPrefix = 'Count: '
 [int]$MaximumJsonSerializationDepth = 100
+[int]$ReturnDrawerSerializationTruncationThreshold = 4000
+[string]$ReturnDrawerExpandButtonText = 'Expand Full Output'
+[string]$ReturnDrawerCollapseButtonText = 'Collapse Output'
+[string]$ConstructedViewerReadOnlyPadlockBadge = '🔒 ReadOnly'
+[string]$ValidationBorderErrorBrush = '#FF6B6B'
+[double]$ValidationBorderErrorThickness = 2.0
 
 $script:ConstructedObjectViewerStackPanel = $null
 $script:ConstructedObjectPropertiesContainer = $null
 $script:ConstructedObjectMethodsContainer = $null
 $script:ConstructedObjectReturnDrawer = $null
+$script:ConstructedObjectToggleTruncationButton = $null
+$script:ConstructedObjectReturnHistoryList = [System.Collections.Generic.List[string]]::new()
+$script:ConstructedObjectIsReturnDrawerTruncated = $false
 
 #endregion #0 Variables
 
@@ -2316,7 +2325,8 @@ function Reset-ArrayIndexes {
 function Convert-ValueToParameterType {
     param(
         $InputValue,
-        [Parameter(Mandatory)][type]$TargetType
+        [Parameter(Mandatory)][type]$TargetType,
+        [switch]$ThrowOnConversionFailure
     )
     Start-FunctionMeasurement -FunctionName 'Convert-ValueToParameterType'
 
@@ -2373,6 +2383,23 @@ function Convert-ValueToParameterType {
             return $ConvertedDateTimeValue
         }
 
+        if ($TargetType.IsArray -and $InputValue -is [string]) {
+            $TrimmedInputString = ([string]$InputValue).Trim()
+            if ($TrimmedInputString.StartsWith('[') -or $TrimmedInputString.StartsWith('{')) {
+                $DeserializedElements = ConvertFrom-Json -InputObject $TrimmedInputString -ErrorAction Stop
+                $TargetElementType = $TargetType.GetElementType()
+                $ElementCount = if ($DeserializedElements -is [array]) { $DeserializedElements.Count } else { 1 }
+                $TypedTargetArray = [System.Array]::CreateInstance($TargetElementType, $ElementCount)
+                for ($Index = 0; $Index -lt $ElementCount; $Index++) {
+                    $CurrentElement = if ($DeserializedElements -is [array]) { $DeserializedElements[$Index] } else { $DeserializedElements }
+                    $ConvertedElement = Convert-ValueToParameterType -InputValue $CurrentElement -TargetType $TargetElementType -ThrowOnConversionFailure:$ThrowOnConversionFailure
+                    $TypedTargetArray.SetValue($ConvertedElement, $Index)
+                }
+                Stop-FunctionMeasurement -FunctionName 'Convert-ValueToParameterType'
+                return ,$TypedTargetArray
+            }
+        }
+
         $ConvertedFallbackValue = [System.Management.Automation.LanguagePrimitives]::ConvertTo($InputValue, $TargetType)
         Stop-FunctionMeasurement -FunctionName 'Convert-ValueToParameterType'
         return $ConvertedFallbackValue
@@ -2380,6 +2407,9 @@ function Convert-ValueToParameterType {
     catch {
         Add-ScriptExecutionError -Context 'Convert-ValueToParameterType' -ErrorRecord $_
         Stop-FunctionMeasurement -FunctionName 'Convert-ValueToParameterType'
+        if ($ThrowOnConversionFailure) {
+            throw
+        }
         return $null
     }
 } # END function Convert-ValueToParameterType
@@ -11285,8 +11315,15 @@ function Show-CollectionViewerDialog {
     $RootGrid.RowDefinitions.Add($ContentRowDefinition)
     $RootGrid.RowDefinitions.Add($FooterRowDefinition)
 
+    $IsPropertyReadOnly = ($null -ne $PropertyInformation -and -not $PropertyInformation.CanWrite)
+
+    $HeaderTitleText = "Collection: $PropertyName ($($CollectionItems.Count) items)"
+    if ($IsPropertyReadOnly) {
+        $HeaderTitleText += " $ConstructedViewerReadOnlyPadlockBadge"
+    }
+
     $HeaderBlock = New-BaseTextBlock @{
-        Text              = "Collection: $PropertyName ($($CollectionItems.Count) items)"
+        Text              = $HeaderTitleText
         Foreground        = $StatusBarTextForegroundBrush
         FontWeight        = 'Bold'
         FontSize          = 13
@@ -11416,6 +11453,11 @@ function Show-CollectionViewerDialog {
     }
     [System.Windows.Controls.DockPanel]::SetDock($SaveButton, [System.Windows.Controls.Dock]::Right)
 
+    if ($IsPropertyReadOnly) {
+        $SaveButton.IsEnabled = $false
+        $SaveButton.ToolTip = 'Saving is disabled because this collection property lacks a public setter.'
+    }
+
     $SaveButton.Add_Click({
         try {
             $TargetElementType = if ($PropertyInformation -and $PropertyInformation.PropertyType.IsArray) {
@@ -11436,13 +11478,7 @@ function Show-CollectionViewerDialog {
                 [void]$UpdatedItemsList.Add($ConvertedItem)
             }
 
-            if ($CollectionValue -is [System.Collections.IList] -and -not $CollectionValue.IsFixedSize -and -not $CollectionValue.IsReadOnly) {
-                $CollectionValue.Clear()
-                foreach ($UpdatedItem in $UpdatedItemsList) {
-                    [void]$CollectionValue.Add($UpdatedItem)
-                }
-            }
-            elseif ($CollectionValue -is [System.Collections.IList] -and $CollectionValue.IsFixedSize -and -not $CollectionValue.IsReadOnly) {
+            if ($CollectionValue -is [System.Collections.IList] -and -not $CollectionValue.IsReadOnly) {
                 for ($Index = 0; $Index -lt [math]::Min($CollectionValue.Count, $UpdatedItemsList.Count); $Index++) {
                     $CollectionValue[$Index] = $UpdatedItemsList[$Index]
                 }
@@ -11484,6 +11520,31 @@ function Show-CollectionViewerDialog {
     Stop-FunctionMeasurement -FunctionName 'Show-CollectionViewerDialog'
 } # END function Show-CollectionViewerDialog
 
+function Format-ConstructedObjectReturnHistory {
+    param([bool]$Truncate = $true)
+    Start-FunctionMeasurement -FunctionName 'Format-ConstructedObjectReturnHistory'
+
+    if (-not $script:ConstructedObjectReturnHistoryList -or $script:ConstructedObjectReturnHistoryList.Count -eq 0) {
+        Stop-FunctionMeasurement -FunctionName 'Format-ConstructedObjectReturnHistory'
+        return ''
+    }
+
+    $FormattedEntries = [System.Collections.Generic.List[string]]::new()
+    foreach ($Entry in $script:ConstructedObjectReturnHistoryList) {
+        if ($Truncate -and $Entry.Length -gt $ReturnDrawerSerializationTruncationThreshold) {
+            $TruncatedEntry = $Entry.Substring(0, $ReturnDrawerSerializationTruncationThreshold) + "`n... [Truncated: $($Entry.Length) characters total - Click Expand Full Output to view all]"
+            $FormattedEntries.Add($TruncatedEntry)
+        }
+        else {
+            $FormattedEntries.Add($Entry)
+        }
+    }
+
+    $CombinedHistoryText = $FormattedEntries -join "`n`n------------------------------------------------------------`n`n"
+    Stop-FunctionMeasurement -FunctionName 'Format-ConstructedObjectReturnHistory'
+    return $CombinedHistoryText
+} # END function Format-ConstructedObjectReturnHistory
+
 function Show-ConstructedObjectMethodReturn {
     param(
         [Parameter(Mandatory)][string]$MethodName,
@@ -11505,7 +11566,38 @@ function Show-ConstructedObjectMethodReturn {
         ConvertTo-SafeJsonRepresentation -InputTargetObject $ResultValue -SerializationDepth $MaximumJsonSerializationDepth
     }
 
-    $script:ConstructedObjectReturnDrawer.Text = "[$([DateTime]::Now.ToString('HH:mm:ss'))] $($MethodName):`n$($DisplayText)"
+    $CurrentTimestamp = [DateTime]::Now.ToString('yyyy-MM-dd HH:mm:ss.fff')
+    $NewHistoryEntry = "[$CurrentTimestamp] Invocation: $($MethodName):`n$($DisplayText)"
+    if ($null -eq $script:ConstructedObjectReturnHistoryList) {
+        $script:ConstructedObjectReturnHistoryList = [System.Collections.Generic.List[string]]::new()
+    }
+    $script:ConstructedObjectReturnHistoryList.Add($NewHistoryEntry)
+
+    $AnyEntryExceedsThreshold = $false
+    foreach ($Entry in $script:ConstructedObjectReturnHistoryList) {
+        if ($Entry.Length -gt $ReturnDrawerSerializationTruncationThreshold) {
+            $AnyEntryExceedsThreshold = $true
+            break
+        }
+    }
+
+    if ($AnyEntryExceedsThreshold) {
+        $script:ConstructedObjectIsReturnDrawerTruncated = $true
+        $script:ConstructedObjectReturnDrawer.Text = Format-ConstructedObjectReturnHistory -Truncate $true
+        if ($script:ConstructedObjectToggleTruncationButton) {
+            $script:ConstructedObjectToggleTruncationButton.Visibility = 'Visible'
+            $script:ConstructedObjectToggleTruncationButton.Content = $ReturnDrawerExpandButtonText
+        }
+    }
+    else {
+        $script:ConstructedObjectIsReturnDrawerTruncated = $false
+        $script:ConstructedObjectReturnDrawer.Text = Format-ConstructedObjectReturnHistory -Truncate $false
+        if ($script:ConstructedObjectToggleTruncationButton) {
+            $script:ConstructedObjectToggleTruncationButton.Visibility = 'Collapsed'
+        }
+    }
+
+    $script:ConstructedObjectReturnDrawer.ScrollToEnd()
 
     $ParentExpander = Find-ObjectWhere -Object ([ref]$script:ConstructedObjectReturnDrawer) -FindWhere {
         $_ -is [System.Windows.Controls.Expander]
@@ -11531,12 +11623,34 @@ function Invoke-ConstructedObjectMethod {
 
     $ExecutionStopwatch = [System.Diagnostics.Stopwatch]::StartNew()
     $ArgumentList = [System.Collections.Generic.List[object]]::new()
+    $HasValidationError = $false
 
     foreach ($Key in $ParameterInputs.Keys) {
         $InputEntry = $ParameterInputs[$Key]
         $RawText = $InputEntry.TextBox.Text
-        $ConvertedArgument = Convert-ValueToParameterType -InputValue $RawText -TargetType $InputEntry.ParameterType
-        $ArgumentList.Add($ConvertedArgument)
+
+        $InputEntry.TextBox.BorderBrush = [System.Windows.Media.BrushConverter]::new().ConvertFromString($ObjectViewerPropertyRowBorderBrush)
+        $InputEntry.TextBox.BorderThickness = [System.Windows.Thickness]::new(1.0)
+        $InputEntry.TextBox.ToolTip = $null
+
+        try {
+            $ConvertedArgument = Convert-ValueToParameterType -InputValue $RawText -TargetType $InputEntry.ParameterType -ThrowOnConversionFailure
+            $ArgumentList.Add($ConvertedArgument)
+        }
+        catch {
+            $HasValidationError = $true
+            $InputEntry.TextBox.BorderBrush = [System.Windows.Media.BrushConverter]::new().ConvertFromString($ValidationBorderErrorBrush)
+            $InputEntry.TextBox.BorderThickness = [System.Windows.Thickness]::new($ValidationBorderErrorThickness)
+            $InputEntry.TextBox.ToolTip = "Parameter '$Key' conversion failed: $($_.Exception.Message)"
+        }
+    }
+
+    if ($HasValidationError) {
+        $ExecutionStopwatch.Stop()
+        Update-StatusBarStatus -StatusText "Parameter validation failed for $($MethodInfo.Name)" -ErrorCount 1
+        Show-ConstructedObjectMethodReturn -MethodName $MethodInfo.Name -ResultValue "Validation Error: One or more parameters contain invalid values or malformed JavaScript Object Notation syntax."
+        Stop-FunctionMeasurement -FunctionName 'Invoke-ConstructedObjectMethod'
+        return
     }
 
     try {
@@ -11600,6 +11714,14 @@ function New-ConstructedObjectViewer {
 
     $ResolvedViewerStackPanel.Children.Clear()
 
+    if ($null -eq $script:ConstructedObjectReturnHistoryList) {
+        $script:ConstructedObjectReturnHistoryList = [System.Collections.Generic.List[string]]::new()
+    }
+    else {
+        $script:ConstructedObjectReturnHistoryList.Clear()
+    }
+    $script:ConstructedObjectIsReturnDrawerTruncated = $false
+
     $TargetObjectType = $TargetObject.GetType()
 
     # Section 1: Header Bar with ObjectMenu
@@ -11650,11 +11772,19 @@ function New-ConstructedObjectViewer {
     $ExportMenuItem.Add_Click({
         if ($script:ConstructedObject) {
             $SaveDialog = [Microsoft.Win32.SaveFileDialog]::new()
-            $SaveDialog.Filter = 'JSON files (*.json)|*.json|All files (*.*)|*.*'
+            $SaveDialog.Filter = 'JavaScript Object Notation files (*.json)|*.json|PowerShell CliXml files (*.xml)|*.xml|All files (*.*)|*.*'
+            $SaveDialog.FilterIndex = 1
+            $SaveDialog.DefaultExt = 'json'
             $SaveDialog.FileName = "$($TargetObjectType.Name).json"
             if ($SaveDialog.ShowDialog() -eq $true) {
-                $SerializedJson = ConvertTo-SafeJsonRepresentation -InputTargetObject $script:ConstructedObject -SerializationDepth $MaximumJsonSerializationDepth
-                Set-Content -LiteralPath $SaveDialog.FileName -Value $SerializedJson -Encoding UTF8
+                if ($SaveDialog.FileName.EndsWith('.xml', [System.StringComparison]::OrdinalIgnoreCase)) {
+                    [System.Management.Automation.PSSerializer]::Serialize($script:ConstructedObject, $MaximumJsonSerializationDepth) | Set-Content -LiteralPath $SaveDialog.FileName -Encoding UTF8
+                }
+                else {
+                    $SerializedJson = ConvertTo-SafeJsonRepresentation -InputTargetObject $script:ConstructedObject -SerializationDepth $MaximumJsonSerializationDepth
+                    Set-Content -LiteralPath $SaveDialog.FileName -Value $SerializedJson -Encoding UTF8
+                }
+                Update-StatusBarStatus -StatusText "Exported $($TargetObjectType.Name) to file" -ErrorCount 0
             }
         }
     })
@@ -11773,6 +11903,17 @@ function New-ConstructedObjectViewer {
                 VerticalAlignment = 'Center'
             }
             [void]$CollectionDisplayStack.Children.Add($CountBlock)
+
+            if (-not $PropertyInfo.CanWrite) {
+                $PadlockTextBlock = New-BaseTextBlock @{
+                    Text              = $ConstructedViewerReadOnlyPadlockBadge
+                    Foreground        = $ControlForegroundMutedColor
+                    FontSize          = 10
+                    Margin            = 4
+                    VerticalAlignment = 'Center'
+                }
+                [void]$CollectionDisplayStack.Children.Add($PadlockTextBlock)
+            }
 
             $InspectCollectionButton = New-BaseButton @{
                 Content           = $ConstructedViewerInspectCollectionButtonText
@@ -12014,8 +12155,48 @@ function New-ConstructedObjectViewer {
         if ($script:ConstructedObjectReturnDrawer) {
             $script:ConstructedObjectReturnDrawer.Text = ''
         }
+        if ($script:ConstructedObjectReturnHistoryList) {
+            $script:ConstructedObjectReturnHistoryList.Clear()
+        }
+        $script:ConstructedObjectIsReturnDrawerTruncated = $false
+        if ($script:ConstructedObjectToggleTruncationButton) {
+            $script:ConstructedObjectToggleTruncationButton.Visibility = 'Collapsed'
+        }
     })
     [void]$ReturnHeaderDockPanel.Children.Add($ClearReturnDrawerButton)
+
+    $ToggleTruncationButton = New-BaseButton @{
+        Name                = 'Constructed_Object_Return_Drawer_Toggle_Truncation_Button'
+        Content             = $ReturnDrawerExpandButtonText
+        Foreground          = $ControlForegroundLightColor
+        Background          = $StatusBarDefaultBackgroundBrush
+        BorderBrush         = $ObjectViewerPropertyRowBorderBrush
+        BorderThickness     = 1
+        FontSize            = 10
+        Padding             = 3
+        Margin              = 2
+        HorizontalAlignment = 'Right'
+        Visibility          = 'Collapsed'
+    }
+    [System.Windows.Controls.DockPanel]::SetDock($ToggleTruncationButton, [System.Windows.Controls.Dock]::Right)
+    $ToggleTruncationButton.Add_Click({
+        param($Sender, $RoutedEventArgs)
+        $RoutedEventArgs.Handled = $true
+        if ($script:ConstructedObjectReturnDrawer) {
+            if ($script:ConstructedObjectIsReturnDrawerTruncated) {
+                $script:ConstructedObjectReturnDrawer.Text = Format-ConstructedObjectReturnHistory -Truncate $false
+                $script:ConstructedObjectIsReturnDrawerTruncated = $false
+                $Sender.Content = $ReturnDrawerCollapseButtonText
+            }
+            else {
+                $script:ConstructedObjectReturnDrawer.Text = Format-ConstructedObjectReturnHistory -Truncate $true
+                $script:ConstructedObjectIsReturnDrawerTruncated = $true
+                $Sender.Content = $ReturnDrawerExpandButtonText
+            }
+        }
+    })
+    $script:ConstructedObjectToggleTruncationButton = $ToggleTruncationButton
+    [void]$ReturnHeaderDockPanel.Children.Add($ToggleTruncationButton)
 
     $ReturnHeaderTitleTextBlock = New-BaseTextBlock @{
         Text              = $ConstructedViewerReturnDrawerHeader

@@ -28,7 +28,8 @@ $GlobalTargetFunctionNames = @(
     "Save-MenuActionKeyBindingsConfiguration",
     "Reset-MenuActionKeyBindingsConfiguration",
     "Convert-ValueToParameterType",
-    "ConvertTo-SafeJsonRepresentation"
+    "ConvertTo-SafeJsonRepresentation",
+    "Format-ConstructedObjectReturnHistory"
 )
 
 $GlobalPropertyNameIdentifier = "Identifier"
@@ -327,6 +328,55 @@ function Invoke-DataProcessingFunctionTests {
         else {
             $FailedTestCount++
             $OutputLines.Add($GlobalIndentationWhitespace + $GlobalItemBulletMarker + 'Circular reference detection and label substitution verification failed')
+        }
+
+        # Test 16: Convert-ValueToParameterType JavaScript Object Notation array parsing
+        $TotalTestCount++
+        $SampleJsonArrayString = '[10, 20, 30]'
+        $ConvertedTypedArray = Convert-ValueToParameterType -InputValue $SampleJsonArrayString -TargetType ([int[]])
+        if ($ConvertedTypedArray -is [int[]] -and $ConvertedTypedArray.Count -eq 3 -and $ConvertedTypedArray[1] -eq 20) {
+            $PassedTestCount++
+            $OutputLines.Add($GlobalIndentationWhitespace + $GlobalItemBulletMarker + 'JavaScript Object Notation array parameter conversion verified successfully')
+        }
+        else {
+            $FailedTestCount++
+            $OutputLines.Add($GlobalIndentationWhitespace + $GlobalItemBulletMarker + 'JavaScript Object Notation array parameter conversion verification failed')
+        }
+
+        # Test 17: Convert-ValueToParameterType malformed array exception throwing
+        $TotalTestCount++
+        $MalformedJsonArrayString = '[10, 20,'
+        $ExceptionThrown = $false
+        try {
+            [void](Convert-ValueToParameterType -InputValue $MalformedJsonArrayString -TargetType ([int[]]) -ThrowOnConversionFailure)
+        }
+        catch {
+            $ExceptionThrown = $true
+        }
+        if ($ExceptionThrown) {
+            $PassedTestCount++
+            $OutputLines.Add($GlobalIndentationWhitespace + $GlobalItemBulletMarker + 'Malformed array parameter exception throwing verified successfully')
+        }
+        else {
+            $FailedTestCount++
+            $OutputLines.Add($GlobalIndentationWhitespace + $GlobalItemBulletMarker + 'Malformed array parameter exception throwing verification failed')
+        }
+
+        # Test 18: Format-ConstructedObjectReturnHistory truncation threshold enforcement
+        $TotalTestCount++
+        $script:ReturnDrawerSerializationTruncationThreshold = 50
+        $script:ConstructedObjectReturnHistoryList = [System.Collections.Generic.List[string]]::new()
+        $LongReturnEntry = 'A' * 100
+        $script:ConstructedObjectReturnHistoryList.Add($LongReturnEntry)
+        $TruncatedFormattedOutput = Format-ConstructedObjectReturnHistory -Truncate $true
+        $FullFormattedOutput = Format-ConstructedObjectReturnHistory -Truncate $false
+        if ($TruncatedFormattedOutput -match '\[Truncated: 100 characters total' -and $FullFormattedOutput.Length -eq 100) {
+            $PassedTestCount++
+            $OutputLines.Add($GlobalIndentationWhitespace + $GlobalItemBulletMarker + 'Return drawer history truncation threshold verified successfully')
+        }
+        else {
+            $FailedTestCount++
+            $OutputLines.Add($GlobalIndentationWhitespace + $GlobalItemBulletMarker + 'Return drawer history truncation threshold verification failed')
         }
 
         $OutputLines.Add($GlobalCategoryBulletMarker + $GlobalCategoryExecutionSummaryTitle)
