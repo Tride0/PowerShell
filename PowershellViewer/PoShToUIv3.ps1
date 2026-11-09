@@ -595,6 +595,10 @@ $script:ConstructedObject = $null
 [string]$ConstructedViewerReadOnlyPadlockBadge = '🔒 ReadOnly'
 [string]$ValidationBorderErrorBrush = '#FF6B6B'
 [double]$ValidationBorderErrorThickness = 2.0
+[double]$ConstructedViewerPropertyLabelWidth = 160
+[double]$ConstructedViewerMethodParameterLabelWidth = 120
+[double]$CollectionViewerIndexLabelWidth = 45
+[double]$CollectionViewerItemTypeLabelWidth = 90
 
 # Constructed Object Viewer ToolTips
 [string]$ConstructedViewerRefreshToolTip = "Refresh all properties from current object instance.`n[Ctrl+Shift+R] Refresh"
@@ -11398,17 +11402,19 @@ function Show-CollectionViewerDialog {
             Foreground        = $ControlForegroundMutedColor
             FontSize          = 11
             FontWeight        = 'Bold'
-            Width             = 45
+            Width             = $CollectionViewerIndexLabelWidth
             VerticalAlignment = 'Center'
         }
         [System.Windows.Controls.DockPanel]::SetDock($IndexLabel, [System.Windows.Controls.Dock]::Left)
         [void]$ItemRowDockPanel.Children.Add($IndexLabel)
 
+        $ItemTypeFullName = if ($null -ne $CurrentItem) { $CurrentItem.GetType().FullName } else { 'Null' }
         $ItemTypeLabel = New-BaseTextBlock @{
             Text              = if ($null -ne $CurrentItem) { "[$($CurrentItem.GetType().Name)]" } else { '[Null]' }
+            ToolTip           = "Item Type: $ItemTypeFullName"
             Foreground        = $ControlForegroundMutedColor
             FontSize          = 10
-            Width             = 90
+            Width             = $CollectionViewerItemTypeLabelWidth
             VerticalAlignment = 'Center'
             Margin            = 4
         }
@@ -11876,15 +11882,20 @@ function New-ConstructedObjectViewer {
             LastChildFill = $true
         }
 
+        $PropertyAccessDescription = if ($PropertyInfo.CanWrite) { 'Read/Write' } else { 'Read-Only' }
+        $PropertyLabelToolTip = "Property: $($PropertyInfo.Name)`nType: $($PropertyInfo.PropertyType.FullName)`nAccess: $PropertyAccessDescription"
+
         $PropertyLabelStack = New-BaseStackPanel @{
             Orientation       = 'Horizontal'
             VerticalAlignment = 'Center'
-            Width             = 160
+            Width             = $ConstructedViewerPropertyLabelWidth
+            ToolTip           = $PropertyLabelToolTip
         }
         [System.Windows.Controls.DockPanel]::SetDock($PropertyLabelStack, [System.Windows.Controls.Dock]::Left)
 
         $PropertyNameBlock = New-BaseTextBlock @{
             Text       = $PropertyInfo.Name
+            ToolTip    = $PropertyLabelToolTip
             Foreground = $ControlForegroundLightColor
             FontWeight = 'Bold'
             FontSize   = 11
@@ -11894,6 +11905,7 @@ function New-ConstructedObjectViewer {
 
         $PropertyTypeBlock = New-BaseTextBlock @{
             Text       = "[$($PropertyInfo.PropertyType.Name)]"
+            ToolTip    = $PropertyLabelToolTip
             Foreground = $ControlForegroundMutedColor
             FontSize   = 10
             Margin     = 2
@@ -11953,6 +11965,10 @@ function New-ConstructedObjectViewer {
                 [void]$CollectionDisplayStack.Children.Add($PadlockTextBlock)
             }
 
+            $TargetCollectionValue = $CurrentPropertyValue
+            $TargetPropertyName = $PropertyInfo.Name
+            $TargetPropertyInformation = $PropertyInfo
+
             $InspectCollectionButton = New-BaseButton @{
                 Content           = $ConstructedViewerInspectCollectionButtonText
                 ToolTip           = $ConstructedViewerInspectCollectionButtonToolTip
@@ -11964,20 +11980,26 @@ function New-ConstructedObjectViewer {
                 Padding           = 4
                 Margin            = 4
                 VerticalAlignment = 'Center'
+                Tag               = @{
+                    PropertyName        = $PropertyInfo.Name
+                    CollectionValue     = $CurrentPropertyValue
+                    PropertyInformation = $PropertyInfo
+                }
             }
 
-            $TargetCollectionValue = $CurrentPropertyValue
-            $TargetPropertyName = $PropertyInfo.Name
-            $TargetPropertyInformation = $PropertyInfo
-            $InspectCollectionButton.Add_Click({
+            $InspectCollectionButton.Add_Click(({
                     param($Sender, $RoutedEventArgs)
-                    Show-CollectionViewerDialog -PropertyName $TargetPropertyName -CollectionValue $TargetCollectionValue -TargetObject $script:ConstructedObject -PropertyInformation $TargetPropertyInformation
-                })
+                    $ActivePropertyName = if ($Sender.Tag -is [hashtable] -and $Sender.Tag.ContainsKey('PropertyName')) { $Sender.Tag.PropertyName } else { $TargetPropertyName }
+                    $ActiveCollectionValue = if ($Sender.Tag -is [hashtable] -and $Sender.Tag.ContainsKey('CollectionValue')) { $Sender.Tag.CollectionValue } else { $TargetCollectionValue }
+                    $ActivePropertyInformation = if ($Sender.Tag -is [hashtable] -and $Sender.Tag.ContainsKey('PropertyInformation')) { $Sender.Tag.PropertyInformation } else { $TargetPropertyInformation }
+                    Show-CollectionViewerDialog -PropertyName $ActivePropertyName -CollectionValue $ActiveCollectionValue -TargetObject $script:ConstructedObject -PropertyInformation $ActivePropertyInformation
+                }).GetNewClosure())
             [void]$CollectionDisplayStack.Children.Add($InspectCollectionButton)
 
             [void]$PropertyRowDock.Children.Add($CollectionDisplayStack)
         }
         elseif ($PropertyInfo.CanWrite) {
+            $TargetProperty = $PropertyInfo
             $PropertyValueBox = New-BaseTextBox @{
                 Text              = if ($null -ne $CurrentPropertyValue) { [string]$CurrentPropertyValue } else { '' }
                 Foreground        = $ControlForegroundLightColor
@@ -11987,23 +12009,27 @@ function New-ConstructedObjectViewer {
                 FontSize          = 11
                 Margin            = 2
                 VerticalAlignment = 'Center'
+                Tag               = @{
+                    PropertyInformation = $PropertyInfo
+                }
             }
 
-            $TargetProperty = $PropertyInfo
-            $PropertyValueBox.Add_LostFocus({
+            $PropertyValueBox.Add_LostFocus(({
                     param($Sender, $RoutedEventArgs)
                     if ($script:ConstructedObject) {
                         try {
-                            $NewConvertedValue = Convert-ValueToParameterType -InputValue $Sender.Text -TargetType $TargetProperty.PropertyType
-                            $TargetProperty.SetValue($script:ConstructedObject, $NewConvertedValue, $null)
-                            Update-StatusBarStatus -StatusText "Updated $($TargetProperty.Name)" -ErrorCount 0
+                            $ActiveProperty = if ($Sender.Tag -is [hashtable] -and $Sender.Tag.ContainsKey('PropertyInformation')) { $Sender.Tag.PropertyInformation } else { $TargetProperty }
+                            if (-not $ActiveProperty) { return }
+                            $NewConvertedValue = Convert-ValueToParameterType -InputValue $Sender.Text -TargetType $ActiveProperty.PropertyType
+                            $ActiveProperty.SetValue($script:ConstructedObject, $NewConvertedValue, $null)
+                            Update-StatusBarStatus -StatusText "Updated $($ActiveProperty.Name)" -ErrorCount 0
                         }
                         catch {
                             Add-ScriptExecutionError -Context 'ConstructedObjectPropertyUpdate' -ErrorRecord $_
-                            Update-StatusBarStatus -StatusText "Error updating $($TargetProperty.Name)" -ErrorCount 1
+                            Update-StatusBarStatus -StatusText "Error updating $($ActiveProperty.Name)" -ErrorCount 1
                         }
                     }
-                })
+                }).GetNewClosure())
 
             [void]$PropertyRowDock.Children.Add($PropertyValueBox)
         }
@@ -12121,11 +12147,13 @@ function New-ConstructedObjectViewer {
                     LastChildFill = $true
                 }
 
+                $ParameterToolTip = "Parameter: $($MethodParameter.Name)`nType: $($MethodParameter.ParameterType.FullName)"
                 $ParameterNameLabel = New-BaseTextBlock @{
                     Text              = "$($MethodParameter.Name) ($($MethodParameter.ParameterType.Name)):"
+                    ToolTip           = $ParameterToolTip
                     Foreground        = $ControlForegroundMutedColor
                     FontSize          = 10
-                    Width             = 120
+                    Width             = $ConstructedViewerMethodParameterLabelWidth
                     VerticalAlignment = 'Center'
                 }
                 [System.Windows.Controls.DockPanel]::SetDock($ParameterNameLabel, [System.Windows.Controls.Dock]::Left)
@@ -12153,10 +12181,16 @@ function New-ConstructedObjectViewer {
 
         $TargetMethod = $MethodInfo
         $CapturedInputs = $ParameterInputControls
-        $InvokeButton.Add_Click({
+        $InvokeButton.Tag = @{
+            MethodInfo      = $MethodInfo
+            ParameterInputs = $ParameterInputControls
+        }
+        $InvokeButton.Add_Click(({
                 param($Sender, $RoutedEventArgs)
-                Invoke-ConstructedObjectMethod -MethodInfo $TargetMethod -ParameterInputs $CapturedInputs
-            })
+                $ActiveMethod = if ($Sender.Tag -is [hashtable] -and $Sender.Tag.ContainsKey('MethodInfo')) { $Sender.Tag.MethodInfo } else { $TargetMethod }
+                $ActiveInputs = if ($Sender.Tag -is [hashtable] -and $Sender.Tag.ContainsKey('ParameterInputs')) { $Sender.Tag.ParameterInputs } else { $CapturedInputs }
+                Invoke-ConstructedObjectMethod -MethodInfo $ActiveMethod -ParameterInputs $ActiveInputs
+            }).GetNewClosure())
 
         $MethodRowBorder.Child = $MethodRowStack
         [void]$MethodsStackPanel.Children.Add($MethodRowBorder)
