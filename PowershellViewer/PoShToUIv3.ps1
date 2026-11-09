@@ -7,7 +7,6 @@
         - Tag property should be used to store information that is used often or later.
 
     To Do
-        5. 
         6. Array - AsBlock (Delimiter*) - * Default is Comma; NewLine is always an additional delimiter (NewLine explanation in ToolTip); When AsBlock is clicked it changes to 'Default' and vice versa
         7. Dropdown - Sort, Search, Filter
         8. Construct Button - Indicators
@@ -19,6 +18,7 @@
             Fields with values will be highlighted.
             Fields get marked as required (*) when the object requires additional fields with filled in fields.
         10. Password - How to save securely?
+        11. Menu to Select Type from a DropDown that Dynamically searches available types
 
     Test Types:
         System.String[]
@@ -30,7 +30,7 @@
 
 #region #0 Variables
 
-[string]$TypeToShow = 'System.DirectoryServices.DirectorySearcher[]'
+[string]$TypeToShow = 'System.Diagnostics.ProcessStartInfo[]'
 [string]$Title = ($TypeToShow.Split('.')[-1] + $(if ($TypeToShow -like '*`[`]') { 's' })) -replace '\[\]', ''
 
 [double]$script:FunctionMeasurementConsoleMinimumMilliseconds = 100.0
@@ -609,6 +609,7 @@ $script:ConstructedObject = $null
 [string]$ConstructedViewerPropertiesExpanderToolTip = "Expand or collapse object properties view."
 [string]$ConstructedViewerMethodsExpanderToolTip = "Expand or collapse object methods invoker."
 [string]$ConstructedViewerReturnDrawerExpanderToolTip = "Expand or collapse method execution return drawer."
+[string]$ConstructedViewerObjectMenuToolTip = "Open menu of actions for the constructed object."
 
 $script:ConstructedObjectViewerStackPanel = $null
 $script:ConstructedObjectPropertiesContainer = $null
@@ -2265,6 +2266,9 @@ function New-BaseMenuItem {
     Start-FunctionMeasurement -FunctionName 'New-BaseMenuItem'
     $Parameters.FontFamily = $FontFamily
     $Parameters.Cursor = 'Hand'
+    if (-not $Parameters.ContainsKey('Foreground')) {
+        $Parameters.Foreground = $ControlForegroundLightColor
+    }
     try {
         $MenuItem = [System.Windows.Controls.MenuItem]$Parameters
         $MenuItem.Add_SubmenuOpened({
@@ -2273,6 +2277,15 @@ function New-BaseMenuItem {
                 $Popup = $Sender.Template.FindName('PART_Popup', $Sender)
                 if ($Popup) {
                     $Popup.HorizontalOffset = $SubMenuOverlapOffset
+                    if ($Popup.Child -is [System.Windows.Controls.Border]) {
+                        $Popup.Child.Background = [System.Windows.Media.BrushConverter]::new().ConvertFromString($PopupDarkBackgroundColor)
+                        $Popup.Child.BorderBrush = [System.Windows.Media.BrushConverter]::new().ConvertFromString($ControlSecondaryBorderBrush)
+                    }
+                }
+                foreach ($SubItem in $Sender.Items) {
+                    if ($SubItem -is [System.Windows.Controls.MenuItem]) {
+                        $SubItem.Foreground = [System.Windows.Media.BrushConverter]::new().ConvertFromString($ControlForegroundLightColor)
+                    }
                 }
             })
         return $MenuItem
@@ -2533,7 +2546,7 @@ function Build-Object {
             $ChildWrapper = Resolve-TargetElement $ChildWrapperElement
             if (-not $ChildWrapper) { continue }
 
-            if (Get-IsDisabled ([ref]$ChildWrapper)) { continue }
+            if (Get-IsElementDisabledSelf $ChildWrapper) { continue }
 
             $TitleElement = Get-WrapperHeaderTitleElement -Wrapper $ChildWrapper
             $ParameterName = if ($TitleElement) { $TitleElement.Text.TrimEnd(' *') } else { '' }
@@ -11761,7 +11774,8 @@ function New-ConstructedObjectViewer {
     [System.Windows.Controls.DockPanel]::SetDock($ObjectMenuBar, [System.Windows.Controls.Dock]::Right)
 
     $ObjectMenuItemRoot = New-BaseMenuItem @{
-        Header = $ObjectMenuHeader
+        Header  = $ObjectMenuHeader
+        ToolTip = $ConstructedViewerObjectMenuToolTip
     }
 
     # Refresh
