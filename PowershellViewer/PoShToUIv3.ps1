@@ -602,6 +602,7 @@ $script:ConstructedObject = $null
 [string]$CollectionViewerEmptyCollectionPlaceholderText = '(Collection is empty or null - zero items to display)'
 [string]$CollectionViewerSaveButtonDisabledEmptyToolTip = 'Saving is disabled because this collection contains zero items.'
 [string]$CollectionViewerSaveButtonDisabledReadOnlyToolTip = 'Saving is disabled because this collection property lacks a public setter.'
+[string]$CollectionViewerItemReadOnlyToolTip = 'This collection is read-only and cannot be modified.'
 
 # Constructed Object Viewer ToolTips
 [string]$ConstructedViewerRefreshToolTip = "Refresh all properties from current object instance.`n[Ctrl+Shift+R] Refresh"
@@ -617,6 +618,7 @@ $script:ConstructedObject = $null
 [string]$ConstructedViewerMethodsExpanderToolTip = "Expand or collapse object methods invoker."
 [string]$ConstructedViewerReturnDrawerExpanderToolTip = "Expand or collapse method execution return drawer."
 [string]$ConstructedViewerObjectMenuToolTip = "Open menu of actions for the constructed object."
+[string]$ConstructedViewerEnumComboBoxToolTip = "Select an enumeration value from the dropdown list to update this property."
 
 $script:ConstructedObjectViewerStackPanel = $null
 $script:ConstructedObjectPropertiesContainer = $null
@@ -11344,6 +11346,14 @@ function Show-CollectionViewerDialog {
     $RootGrid.RowDefinitions.Add($FooterRowDefinition)
 
     $IsPropertyReadOnly = ($null -ne $PropertyInformation -and -not $PropertyInformation.CanWrite)
+    if (-not $IsPropertyReadOnly -and $null -ne $CollectionValue) {
+        if ($CollectionValue -is [System.Collections.IList] -and $CollectionValue.IsReadOnly) {
+            $IsPropertyReadOnly = $true
+        }
+        elseif ($CollectionValue -is [System.Collections.IDictionary] -and $CollectionValue.IsReadOnly) {
+            $IsPropertyReadOnly = $true
+        }
+    }
 
     $HeaderTitleText = if ($null -eq $CollectionValue) {
         "Collection: $PropertyName (Null Collection - 0 items)"
@@ -11443,7 +11453,7 @@ function Show-CollectionViewerDialog {
 
         $ItemTextBox = New-BaseTextBox @{
             Text                        = $ItemValueText
-            Foreground                  = $ControlForegroundLightColor
+            Foreground                  = if ($IsPropertyReadOnly) { $ControlForegroundMutedColor } else { $ControlForegroundLightColor }
             Background                  = $StatusBarDefaultBackgroundBrush
             BorderBrush                 = $ObjectViewerPropertyRowBorderBrush
             BorderThickness             = 1
@@ -11453,6 +11463,8 @@ function Show-CollectionViewerDialog {
             AcceptsReturn               = $true
             MaxHeight                   = 80
             VerticalScrollBarVisibility = 'Auto'
+            IsReadOnly                  = $IsPropertyReadOnly
+            ToolTip                     = if ($IsPropertyReadOnly) { $CollectionViewerItemReadOnlyToolTip } else { $null }
         }
         [void]$ItemRowDockPanel.Children.Add($ItemTextBox)
 
@@ -11513,6 +11525,7 @@ function Show-CollectionViewerDialog {
     }
 
     $SaveButton.Add_Click({
+            if ($IsPropertyReadOnly) { return }
             try {
                 $TargetElementType = if ($PropertyInformation -and $PropertyInformation.PropertyType.IsArray) {
                     $PropertyInformation.PropertyType.GetElementType()
@@ -12015,38 +12028,80 @@ function New-ConstructedObjectViewer {
         }
         elseif ($PropertyInfo.CanWrite) {
             $TargetProperty = $PropertyInfo
-            $PropertyValueBox = New-BaseTextBox @{
-                Text              = if ($null -ne $CurrentPropertyValue) { [string]$CurrentPropertyValue } else { '' }
-                Foreground        = $ControlForegroundLightColor
-                Background        = $StatusBarDefaultBackgroundBrush
-                BorderBrush       = $ObjectViewerPropertyRowBorderBrush
-                BorderThickness   = 1
-                FontSize          = 11
-                Margin            = 2
-                VerticalAlignment = 'Center'
-                Tag               = @{
-                    PropertyInformation = $PropertyInfo
-                }
-            }
+            $UnderlyingPropertyType = [System.Nullable]::GetUnderlyingType($PropertyInfo.PropertyType)
+            $IsEnumerationType = $PropertyInfo.PropertyType.IsEnum -or ($null -ne $UnderlyingPropertyType -and $UnderlyingPropertyType.IsEnum)
+            $EnumerationResolvedType = if ($PropertyInfo.PropertyType.IsEnum) { $PropertyInfo.PropertyType } else { $UnderlyingPropertyType }
 
-            $PropertyValueBox.Add_LostFocus(({
-                    param($Sender, $RoutedEventArgs)
-                    if ($script:ConstructedObject) {
-                        try {
-                            $ActiveProperty = if ($Sender.Tag -is [hashtable] -and $Sender.Tag.ContainsKey('PropertyInformation')) { $Sender.Tag.PropertyInformation } else { $TargetProperty }
-                            if (-not $ActiveProperty) { return }
-                            $NewConvertedValue = Convert-ValueToParameterType -InputValue $Sender.Text -TargetType $ActiveProperty.PropertyType
-                            $ActiveProperty.SetValue($script:ConstructedObject, $NewConvertedValue, $null)
-                            Update-StatusBarStatus -StatusText "Updated $($ActiveProperty.Name)" -ErrorCount 0
-                        }
-                        catch {
-                            Add-ScriptExecutionError -Context 'ConstructedObjectPropertyUpdate' -ErrorRecord $_
-                            Update-StatusBarStatus -StatusText "Error updating $($ActiveProperty.Name)" -ErrorCount 1
-                        }
+            if ($IsEnumerationType) {
+                $PropertyComboBox = New-BaseComboBox @{
+                    ItemsSource       = $EnumerationResolvedType.GetEnumNames()
+                    SelectedItem      = if ($null -ne $CurrentPropertyValue) { [string]$CurrentPropertyValue } else { $null }
+                    ToolTip           = $ConstructedViewerEnumComboBoxToolTip
+                    Foreground        = $ControlForegroundLightColor
+                    Background        = $StatusBarDefaultBackgroundBrush
+                    BorderBrush       = $ObjectViewerPropertyRowBorderBrush
+                    BorderThickness   = 1
+                    FontSize          = 11
+                    Margin            = 2
+                    VerticalAlignment = 'Center'
+                    Tag               = @{
+                        PropertyInformation = $PropertyInfo
                     }
-                }).GetNewClosure())
+                }
 
-            [void]$PropertyRowDock.Children.Add($PropertyValueBox)
+                $PropertyComboBox.Add_SelectionChanged(({
+                        param($Sender, $RoutedEventArgs)
+                        if ($script:ConstructedObject -and $null -ne $Sender.SelectedItem) {
+                            try {
+                                $ActiveProperty = if ($Sender.Tag -is [hashtable] -and $Sender.Tag.ContainsKey('PropertyInformation')) { $Sender.Tag.PropertyInformation } else { $TargetProperty }
+                                if (-not $ActiveProperty) { return }
+                                $NewConvertedValue = [System.Enum]::Parse($EnumerationResolvedType, [string]$Sender.SelectedItem)
+                                $ActiveProperty.SetValue($script:ConstructedObject, $NewConvertedValue, $null)
+                                Update-StatusBarStatus -StatusText "Updated $($ActiveProperty.Name)" -ErrorCount 0
+                            }
+                            catch {
+                                Add-ScriptExecutionError -Context 'ConstructedObjectPropertyUpdate' -ErrorRecord $_
+                                Update-StatusBarStatus -StatusText "Error updating $($ActiveProperty.Name)" -ErrorCount 1
+                            }
+                        }
+                    }).GetNewClosure())
+
+                [void]$PropertyRowDock.Children.Add($PropertyComboBox)
+            }
+            else {
+                $PropertyValueBox = New-BaseTextBox @{
+                    Text              = if ($null -ne $CurrentPropertyValue) { [string]$CurrentPropertyValue } else { '' }
+                    Foreground        = $ControlForegroundLightColor
+                    Background        = $StatusBarDefaultBackgroundBrush
+                    BorderBrush       = $ObjectViewerPropertyRowBorderBrush
+                    BorderThickness   = 1
+                    FontSize          = 11
+                    Margin            = 2
+                    VerticalAlignment = 'Center'
+                    Tag               = @{
+                        PropertyInformation = $PropertyInfo
+                    }
+                }
+
+                $PropertyValueBox.Add_LostFocus(({
+                        param($Sender, $RoutedEventArgs)
+                        if ($script:ConstructedObject) {
+                            try {
+                                $ActiveProperty = if ($Sender.Tag -is [hashtable] -and $Sender.Tag.ContainsKey('PropertyInformation')) { $Sender.Tag.PropertyInformation } else { $TargetProperty }
+                                if (-not $ActiveProperty) { return }
+                                $NewConvertedValue = Convert-ValueToParameterType -InputValue $Sender.Text -TargetType $ActiveProperty.PropertyType
+                                $ActiveProperty.SetValue($script:ConstructedObject, $NewConvertedValue, $null)
+                                Update-StatusBarStatus -StatusText "Updated $($ActiveProperty.Name)" -ErrorCount 0
+                            }
+                            catch {
+                                Add-ScriptExecutionError -Context 'ConstructedObjectPropertyUpdate' -ErrorRecord $_
+                                Update-StatusBarStatus -StatusText "Error updating $($ActiveProperty.Name)" -ErrorCount 1
+                            }
+                        }
+                    }).GetNewClosure())
+
+                [void]$PropertyRowDock.Children.Add($PropertyValueBox)
+            }
         }
         else {
             $ReadOnlyDisplayStack = New-BaseStackPanel @{
