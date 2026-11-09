@@ -241,6 +241,7 @@ $ResolveKeyboardShortcutDisplayText = {
 [string]$TagPropertyArrayItem = $UserInterfaceConfiguration.TagPropertyArrayItem
 [string]$ControlCursorHandValue = $UserInterfaceConfiguration.ControlCursorHand
 [string]$FontWeightBoldValue = $UserInterfaceConfiguration.FontWeightBold
+
 # User Interface Element Names
 $WindowName = 'Window'
 $WindowScrollViewerName = 'Window_ScrollViewer'
@@ -1024,10 +1025,10 @@ function Test-MenuActionKeyBindingConflicts {
             $NonStandardWarningMessage = "Key binding validation detected non-standard symbol in shortcut '$ShortcutSequence' for action '$ActionName'"
             Write-Warning -Message $NonStandardWarningMessage
             $DiscoveredConflicts.Add([PSCustomObject]@{
-                ShortcutKey       = $NormalizedShortcut
-                AssociatedActions = @($ActionName)
-                WarningMessage    = $NonStandardWarningMessage
-            })
+                    ShortcutKey       = $NormalizedShortcut
+                    AssociatedActions = @($ActionName)
+                    WarningMessage    = $NonStandardWarningMessage
+                })
         }
 
         if (-not $GroupedShortcuts.ContainsKey($NormalizedShortcut)) {
@@ -1043,10 +1044,10 @@ function Test-MenuActionKeyBindingConflicts {
             $WarningMessage = "Key binding collision detected: Shortcut key '$ShortcutKey' is mapped to multiple actions: $ActionListString"
             Write-Warning -Message $WarningMessage
             $DiscoveredConflicts.Add([PSCustomObject]@{
-                ShortcutKey       = $ShortcutKey
-                AssociatedActions = $AssociatedActions
-                WarningMessage    = $WarningMessage
-            })
+                    ShortcutKey       = $ShortcutKey
+                    AssociatedActions = $AssociatedActions
+                    WarningMessage    = $WarningMessage
+                })
         }
     }
     Stop-FunctionMeasurement -FunctionName 'Test-MenuActionKeyBindingConflicts'
@@ -2330,7 +2331,10 @@ function Convert-ValueToParameterType {
     )
     Start-FunctionMeasurement -FunctionName 'Convert-ValueToParameterType'
 
-    if ($null -eq $InputValue) {
+    if ($null -eq $InputValue -or ([string]::IsNullOrWhiteSpace([string]$InputValue) -and ($TargetType.IsValueType -or $null -ne [System.Nullable]::GetUnderlyingType($TargetType)))) {
+        if ($ThrowOnConversionFailure -and ($TargetType.IsValueType -or $null -ne [System.Nullable]::GetUnderlyingType($TargetType))) {
+            throw [System.ArgumentException]::new("Cannot convert empty input to value type '$($TargetType.Name)'.")
+        }
         Stop-FunctionMeasurement -FunctionName 'Convert-ValueToParameterType'
         return $null
     }
@@ -2396,7 +2400,7 @@ function Convert-ValueToParameterType {
                     $TypedTargetArray.SetValue($ConvertedElement, $Index)
                 }
                 Stop-FunctionMeasurement -FunctionName 'Convert-ValueToParameterType'
-                return ,$TypedTargetArray
+                return , $TypedTargetArray
             }
         }
 
@@ -2619,16 +2623,16 @@ function Build-Object {
 
                 if ($MissingFromConstructor.Count -eq 0) {
                     $ExactMatches.Add([PSCustomObject]@{
-                        Constructor = $CandidateConstructor
-                        Parameters  = $Parameters
-                    })
+                            Constructor = $CandidateConstructor
+                            Parameters  = $Parameters
+                        })
                 }
                 else {
                     $CandidatesWithMissing.Add([PSCustomObject]@{
-                        Constructor       = $CandidateConstructor
-                        Parameters        = $Parameters
-                        MissingParameters = @($MissingFromConstructor)
-                    })
+                            Constructor       = $CandidateConstructor
+                            Parameters        = $Parameters
+                            MissingParameters = @($MissingFromConstructor)
+                        })
                 }
             }
         }
@@ -10908,10 +10912,10 @@ function New-MainMenuBar {
         Header = $MainMenuFileItemExit
     }
     $ExitMenuItem.Add_Click({
-        if ($BaseWindow) {
-            $BaseWindow.Close()
-        }
-    })
+            if ($BaseWindow) {
+                $BaseWindow.Close()
+            }
+        })
     [void]$FileMenuItem.Items.Add($ExitMenuItem)
     [void]$MainMenuBar.Items.Add($FileMenuItem)
 
@@ -10929,8 +10933,8 @@ function New-MainMenuBar {
         Header = $MainMenuViewItemToggleObjectViewer
     }
     $ToggleObjectViewerMenuItem.Add_Click({
-        Toggle-ConstructedObjectViewerPane
-    })
+            Toggle-ConstructedObjectViewerPane
+        })
     [void]$ViewMenuItem.Items.Add($ToggleObjectViewerMenuItem)
     [void]$MainMenuBar.Items.Add($ViewMenuItem)
 
@@ -10942,14 +10946,14 @@ function New-MainMenuBar {
         Header = $MainMenuOptionsItemKeyBindings
     }
     $KeyBindingsMenuItem.Add_Click({
-        # Reserved for interactive key bindings configuration dialog
-    })
+            # Reserved for interactive key bindings configuration dialog
+        })
     $ResetKeyBindingsMenuItem = New-BaseMenuItem @{
         Header = $MainMenuOptionsItemResetKeyBindings
     }
     $ResetKeyBindingsMenuItem.Add_Click({
-        Reset-MenuActionKeyBindingsConfiguration -PersistToConfigurationFile
-    })
+            Reset-MenuActionKeyBindingsConfiguration -PersistToConfigurationFile
+        })
     [void]$OptionsMenu.Items.Add($KeyBindingsMenuItem)
     [void]$OptionsMenu.Items.Add($ResetKeyBindingsMenuItem)
     [void]$MainMenuBar.Items.Add($OptionsMenu)
@@ -10962,10 +10966,10 @@ function New-MainMenuBar {
         Header = $MainMenuHelpItemAbout
     }
     $AboutMenuItem.Add_Click({
-        if ('System.Windows.MessageBox' -as [type]) {
-            [System.Windows.MessageBox]::Show("PowerShell Viewer`nVersion 3.0", $MainMenuHelpItemAbout)
-        }
-    })
+            if ('System.Windows.MessageBox' -as [type]) {
+                [System.Windows.MessageBox]::Show("PowerShell Viewer`nVersion 3.0", $MainMenuHelpItemAbout)
+            }
+        })
     [void]$HelpMenuItem.Items.Add($AboutMenuItem)
     [void]$MainMenuBar.Items.Add($HelpMenuItem)
 
@@ -11003,8 +11007,8 @@ function New-ApplicationStatusBar {
     $script:StatusBarActivityBadgeBorder = & $CreateSegmentBorder 'Status_Bar_Activity_Border' 'Left'
     $script:StatusBarActivityBadgeBorder.Cursor = 'Hand'
     $script:StatusBarActivityBadgeBorder.Add_MouseDown({
-        Show-ScriptExecutionErrors
-    })
+            Show-ScriptExecutionErrors
+        })
     $script:StatusBarActivityBadge = New-BaseTextBlock @{
         Name       = 'Status_Bar_Activity_Text'
         Text       = $StatusBarErrorCleanText
@@ -11043,11 +11047,11 @@ function New-ApplicationStatusBar {
     $DurationBorder = & $CreateSegmentBorder 'Status_Bar_Duration_Border' 'Right'
     $DurationBorder.Cursor = 'Hand'
     $DurationBorder.Add_MouseDown({
-        $SummaryData = Get-FunctionMeasurementSummary
-        if ($SummaryData) {
-            $SummaryData | Out-GridView -Title 'Function Measurement Summary'
-        }
-    })
+            $SummaryData = Get-FunctionMeasurementSummary
+            if ($SummaryData) {
+                $SummaryData | Out-GridView -Title 'Function Measurement Summary'
+            }
+        })
     $script:StatusBarDurationIndicator = New-BaseTextBlock @{
         Name       = 'Status_Bar_Duration_Text'
         Text       = "$($StatusBarDurationPrefix)0.0 $($StatusBarDurationUnitText)"
@@ -11413,10 +11417,10 @@ function Show-CollectionViewerDialog {
         [void]$ItemsStackPanel.Children.Add($ItemRowBorder)
 
         [void]$ItemInputEntries.Add([PSCustomObject]@{
-            Index        = $Index
-            TextBox      = $ItemTextBox
-            OriginalItem = $CurrentItem
-        })
+                Index        = $Index
+                TextBox      = $ItemTextBox
+                OriginalItem = $CurrentItem
+            })
     }
 
     $DialogScrollViewer.Content = $ItemsStackPanel
@@ -11438,8 +11442,8 @@ function Show-CollectionViewerDialog {
     }
     [System.Windows.Controls.DockPanel]::SetDock($CloseButton, [System.Windows.Controls.Dock]::Right)
     $CloseButton.Add_Click({
-        $DialogWindow.Close()
-    })
+            $DialogWindow.Close()
+        })
     [void]$FooterDockPanel.Children.Add($CloseButton)
 
     $SaveButton = New-BaseButton @{
@@ -11459,58 +11463,58 @@ function Show-CollectionViewerDialog {
     }
 
     $SaveButton.Add_Click({
-        try {
-            $TargetElementType = if ($PropertyInformation -and $PropertyInformation.PropertyType.IsArray) {
-                $PropertyInformation.PropertyType.GetElementType()
-            }
-            elseif ($PropertyInformation -and $PropertyInformation.PropertyType.IsGenericType) {
-                $PropertyInformation.PropertyType.GetGenericArguments()[0]
-            }
-            else {
-                [object]
-            }
-
-            $UpdatedItemsList = [System.Collections.ArrayList]::new()
-            for ($Index = 0; $Index -lt $ItemInputEntries.Count; $Index++) {
-                $Entry = $ItemInputEntries[$Index]
-                $RawText = $Entry.TextBox.Text
-                $ConvertedItem = Convert-ValueToParameterType -InputValue $RawText -TargetType $TargetElementType
-                [void]$UpdatedItemsList.Add($ConvertedItem)
-            }
-
-            if ($CollectionValue -is [System.Collections.IList] -and -not $CollectionValue.IsReadOnly) {
-                for ($Index = 0; $Index -lt [math]::Min($CollectionValue.Count, $UpdatedItemsList.Count); $Index++) {
-                    $CollectionValue[$Index] = $UpdatedItemsList[$Index]
+            try {
+                $TargetElementType = if ($PropertyInformation -and $PropertyInformation.PropertyType.IsArray) {
+                    $PropertyInformation.PropertyType.GetElementType()
                 }
-            }
+                elseif ($PropertyInformation -and $PropertyInformation.PropertyType.IsGenericType) {
+                    $PropertyInformation.PropertyType.GetGenericArguments()[0]
+                }
+                else {
+                    [object]
+                }
 
-            if ($TargetObject -and $PropertyInformation -and $PropertyInformation.CanWrite) {
-                $TargetPropertyType = $PropertyInformation.PropertyType
-                if ($TargetPropertyType.IsArray) {
-                    $TypedArray = [System.Array]::CreateInstance($TargetElementType, $UpdatedItemsList.Count)
-                    for ($Index = 0; $Index -lt $UpdatedItemsList.Count; $Index++) {
-                        $TypedArray.SetValue($UpdatedItemsList[$Index], $Index)
+                $UpdatedItemsList = [System.Collections.ArrayList]::new()
+                for ($Index = 0; $Index -lt $ItemInputEntries.Count; $Index++) {
+                    $Entry = $ItemInputEntries[$Index]
+                    $RawText = $Entry.TextBox.Text
+                    $ConvertedItem = Convert-ValueToParameterType -InputValue $RawText -TargetType $TargetElementType
+                    [void]$UpdatedItemsList.Add($ConvertedItem)
+                }
+
+                if ($CollectionValue -is [System.Collections.IList] -and -not $CollectionValue.IsReadOnly) {
+                    for ($Index = 0; $Index -lt [math]::Min($CollectionValue.Count, $UpdatedItemsList.Count); $Index++) {
+                        $CollectionValue[$Index] = $UpdatedItemsList[$Index]
                     }
-                    $PropertyInformation.SetValue($TargetObject, $TypedArray, $null)
                 }
-                elseif ($TargetPropertyType.IsAssignableFrom($UpdatedItemsList.GetType())) {
-                    $PropertyInformation.SetValue($TargetObject, $UpdatedItemsList, $null)
-                }
-            }
 
-            Update-StatusBarStatus -StatusText "Updated collection '$PropertyName'" -ErrorCount 0
-            if ('System.Windows.MessageBox' -as [type]) {
-                [void][System.Windows.MessageBox]::Show("Collection '$PropertyName' saved successfully.", $PropertyName)
+                if ($TargetObject -and $PropertyInformation -and $PropertyInformation.CanWrite) {
+                    $TargetPropertyType = $PropertyInformation.PropertyType
+                    if ($TargetPropertyType.IsArray) {
+                        $TypedArray = [System.Array]::CreateInstance($TargetElementType, $UpdatedItemsList.Count)
+                        for ($Index = 0; $Index -lt $UpdatedItemsList.Count; $Index++) {
+                            $TypedArray.SetValue($UpdatedItemsList[$Index], $Index)
+                        }
+                        $PropertyInformation.SetValue($TargetObject, $TypedArray, $null)
+                    }
+                    elseif ($TargetPropertyType.IsAssignableFrom($UpdatedItemsList.GetType())) {
+                        $PropertyInformation.SetValue($TargetObject, $UpdatedItemsList, $null)
+                    }
+                }
+
+                Update-StatusBarStatus -StatusText "Updated collection '$PropertyName'" -ErrorCount 0
+                if ('System.Windows.MessageBox' -as [type]) {
+                    [void][System.Windows.MessageBox]::Show("Collection '$PropertyName' saved successfully.", $PropertyName)
+                }
             }
-        }
-        catch {
-            Add-ScriptExecutionError -Context 'Show-CollectionViewerDialog.Save' -ErrorRecord $_
-            Update-StatusBarStatus -StatusText "Error saving collection '$PropertyName'" -ErrorCount 1
-            if ('System.Windows.MessageBox' -as [type]) {
-                [void][System.Windows.MessageBox]::Show("Error saving collection: $($_.Exception.Message)", 'Error')
+            catch {
+                Add-ScriptExecutionError -Context 'Show-CollectionViewerDialog.Save' -ErrorRecord $_
+                Update-StatusBarStatus -StatusText "Error saving collection '$PropertyName'" -ErrorCount 1
+                if ('System.Windows.MessageBox' -as [type]) {
+                    [void][System.Windows.MessageBox]::Show("Error saving collection: $($_.Exception.Message)", 'Error')
+                }
             }
-        }
-    })
+        })
     [void]$FooterDockPanel.Children.Add($SaveButton)
 
     [void]$RootGrid.Children.Add($FooterDockPanel)
@@ -11749,8 +11753,8 @@ function New-ConstructedObjectViewer {
         Header = $ObjectMenuHeaderRefresh
     }
     $RefreshMenuItem.Add_Click({
-        Update-ConstructedObjectPropertiesView
-    })
+            Update-ConstructedObjectPropertiesView
+        })
     [void]$ObjectMenuItemRoot.Items.Add($RefreshMenuItem)
 
     # Copy
@@ -11758,11 +11762,11 @@ function New-ConstructedObjectViewer {
         Header = $ObjectMenuHeaderCopy
     }
     $CopyMenuItem.Add_Click({
-        if ($script:ConstructedObject) {
-            $SerializedJson = ConvertTo-SafeJsonRepresentation -InputTargetObject $script:ConstructedObject -SerializationDepth $MaximumJsonSerializationDepth
-            [System.Windows.Clipboard]::SetText($SerializedJson)
-        }
-    })
+            if ($script:ConstructedObject) {
+                $SerializedJson = ConvertTo-SafeJsonRepresentation -InputTargetObject $script:ConstructedObject -SerializationDepth $MaximumJsonSerializationDepth
+                [System.Windows.Clipboard]::SetText($SerializedJson)
+            }
+        })
     [void]$ObjectMenuItemRoot.Items.Add($CopyMenuItem)
 
     # Export
@@ -11770,24 +11774,24 @@ function New-ConstructedObjectViewer {
         Header = $ObjectMenuHeaderExport
     }
     $ExportMenuItem.Add_Click({
-        if ($script:ConstructedObject) {
-            $SaveDialog = [Microsoft.Win32.SaveFileDialog]::new()
-            $SaveDialog.Filter = 'JavaScript Object Notation files (*.json)|*.json|PowerShell CliXml files (*.xml)|*.xml|All files (*.*)|*.*'
-            $SaveDialog.FilterIndex = 1
-            $SaveDialog.DefaultExt = 'json'
-            $SaveDialog.FileName = "$($TargetObjectType.Name).json"
-            if ($SaveDialog.ShowDialog() -eq $true) {
-                if ($SaveDialog.FileName.EndsWith('.xml', [System.StringComparison]::OrdinalIgnoreCase)) {
-                    [System.Management.Automation.PSSerializer]::Serialize($script:ConstructedObject, $MaximumJsonSerializationDepth) | Set-Content -LiteralPath $SaveDialog.FileName -Encoding UTF8
+            if ($script:ConstructedObject) {
+                $SaveDialog = [Microsoft.Win32.SaveFileDialog]::new()
+                $SaveDialog.Filter = 'JavaScript Object Notation files (*.json)|*.json|PowerShell CliXml files (*.xml)|*.xml|All files (*.*)|*.*'
+                $SaveDialog.FilterIndex = 1
+                $SaveDialog.DefaultExt = 'json'
+                $SaveDialog.FileName = "$($TargetObjectType.Name).json"
+                if ($SaveDialog.ShowDialog() -eq $true) {
+                    if ($SaveDialog.FileName.EndsWith('.xml', [System.StringComparison]::OrdinalIgnoreCase)) {
+                        [System.Management.Automation.PSSerializer]::Serialize($script:ConstructedObject, $MaximumJsonSerializationDepth) | Set-Content -LiteralPath $SaveDialog.FileName -Encoding UTF8
+                    }
+                    else {
+                        $SerializedJson = ConvertTo-SafeJsonRepresentation -InputTargetObject $script:ConstructedObject -SerializationDepth $MaximumJsonSerializationDepth
+                        Set-Content -LiteralPath $SaveDialog.FileName -Value $SerializedJson -Encoding UTF8
+                    }
+                    Update-StatusBarStatus -StatusText "Exported $($TargetObjectType.Name) to file" -ErrorCount 0
                 }
-                else {
-                    $SerializedJson = ConvertTo-SafeJsonRepresentation -InputTargetObject $script:ConstructedObject -SerializationDepth $MaximumJsonSerializationDepth
-                    Set-Content -LiteralPath $SaveDialog.FileName -Value $SerializedJson -Encoding UTF8
-                }
-                Update-StatusBarStatus -StatusText "Exported $($TargetObjectType.Name) to file" -ErrorCount 0
             }
-        }
-    })
+        })
     [void]$ObjectMenuItemRoot.Items.Add($ExportMenuItem)
 
     [void]$ObjectMenuBar.Items.Add($ObjectMenuItemRoot)
@@ -11795,13 +11799,13 @@ function New-ConstructedObjectViewer {
 
     # Header Title
     $ViewerTitleTextBlock = New-BaseTextBlock @{
-        Name                = 'Constructed_Object_Viewer_Title'
-        Text                = "$($ConstructedViewerHeaderPrefix)$($TargetObjectType.Name)"
-        Foreground          = $StatusBarTextForegroundBrush
-        FontWeight          = 'Bold'
-        FontSize            = 13
-        VerticalAlignment   = 'Center'
-        Margin              = 4
+        Name              = 'Constructed_Object_Viewer_Title'
+        Text              = "$($ConstructedViewerHeaderPrefix)$($TargetObjectType.Name)"
+        Foreground        = $StatusBarTextForegroundBrush
+        FontWeight        = 'Bold'
+        FontSize          = 13
+        VerticalAlignment = 'Center'
+        Margin            = 4
     }
     [void]$HeaderBarDockPanel.Children.Add($ViewerTitleTextBlock)
 
@@ -11810,12 +11814,12 @@ function New-ConstructedObjectViewer {
     # Section 2: Collapsible Properties Section
     $PropertiesList = @($TargetObjectType.GetProperties([System.Reflection.BindingFlags]'Public,Instance') | Sort-Object Name)
     $PropertiesExpander = New-BaseExpander @{
-        Name        = 'Constructed_Object_Properties_Expander'
-        Header      = "$($ConstructedViewerPropertiesHeader) ($($PropertiesList.Count))"
-        IsExpanded  = $true
-        Foreground  = $StatusBarTextForegroundBrush
-        FontWeight  = 'Bold'
-        Margin      = 2
+        Name       = 'Constructed_Object_Properties_Expander'
+        Header     = "$($ConstructedViewerPropertiesHeader) ($($PropertiesList.Count))"
+        IsExpanded = $true
+        Foreground = $StatusBarTextForegroundBrush
+        FontWeight = 'Bold'
+        Margin     = 2
     }
 
     $PropertiesStackPanel = New-BaseStackPanel @{
@@ -11839,26 +11843,26 @@ function New-ConstructedObjectViewer {
         }
 
         $PropertyLabelStack = New-BaseStackPanel @{
-            Orientation         = 'Horizontal'
-            VerticalAlignment   = 'Center'
-            Width               = 160
+            Orientation       = 'Horizontal'
+            VerticalAlignment = 'Center'
+            Width             = 160
         }
         [System.Windows.Controls.DockPanel]::SetDock($PropertyLabelStack, [System.Windows.Controls.Dock]::Left)
 
         $PropertyNameBlock = New-BaseTextBlock @{
-            Text        = $PropertyInfo.Name
-            Foreground  = $ControlForegroundLightColor
-            FontWeight  = 'Bold'
-            FontSize    = 11
-            Margin      = 2
+            Text       = $PropertyInfo.Name
+            Foreground = $ControlForegroundLightColor
+            FontWeight = 'Bold'
+            FontSize   = 11
+            Margin     = 2
         }
         [void]$PropertyLabelStack.Children.Add($PropertyNameBlock)
 
         $PropertyTypeBlock = New-BaseTextBlock @{
-            Text        = "[$($PropertyInfo.PropertyType.Name)]"
-            Foreground  = $ControlForegroundMutedColor
-            FontSize    = 10
-            Margin      = 2
+            Text       = "[$($PropertyInfo.PropertyType.Name)]"
+            Foreground = $ControlForegroundMutedColor
+            FontSize   = 10
+            Margin     = 2
         }
         [void]$PropertyLabelStack.Children.Add($PropertyTypeBlock)
 
@@ -11931,40 +11935,40 @@ function New-ConstructedObjectViewer {
             $TargetPropertyName = $PropertyInfo.Name
             $TargetPropertyInformation = $PropertyInfo
             $InspectCollectionButton.Add_Click({
-                param($Sender, $RoutedEventArgs)
-                Show-CollectionViewerDialog -PropertyName $TargetPropertyName -CollectionValue $TargetCollectionValue -TargetObject $script:ConstructedObject -PropertyInformation $TargetPropertyInformation
-            })
+                    param($Sender, $RoutedEventArgs)
+                    Show-CollectionViewerDialog -PropertyName $TargetPropertyName -CollectionValue $TargetCollectionValue -TargetObject $script:ConstructedObject -PropertyInformation $TargetPropertyInformation
+                })
             [void]$CollectionDisplayStack.Children.Add($InspectCollectionButton)
 
             [void]$PropertyRowDock.Children.Add($CollectionDisplayStack)
         }
         elseif ($PropertyInfo.CanWrite) {
             $PropertyValueBox = New-BaseTextBox @{
-                Text                = if ($null -ne $CurrentPropertyValue) { [string]$CurrentPropertyValue } else { '' }
-                Foreground          = $ControlForegroundLightColor
-                Background          = $StatusBarDefaultBackgroundBrush
-                BorderBrush         = $ObjectViewerPropertyRowBorderBrush
-                BorderThickness     = 1
-                FontSize            = 11
-                Margin              = 2
-                VerticalAlignment   = 'Center'
+                Text              = if ($null -ne $CurrentPropertyValue) { [string]$CurrentPropertyValue } else { '' }
+                Foreground        = $ControlForegroundLightColor
+                Background        = $StatusBarDefaultBackgroundBrush
+                BorderBrush       = $ObjectViewerPropertyRowBorderBrush
+                BorderThickness   = 1
+                FontSize          = 11
+                Margin            = 2
+                VerticalAlignment = 'Center'
             }
 
             $TargetProperty = $PropertyInfo
             $PropertyValueBox.Add_LostFocus({
-                param($Sender, $RoutedEventArgs)
-                if ($script:ConstructedObject) {
-                    try {
-                        $NewConvertedValue = Convert-ValueToParameterType -InputValue $Sender.Text -TargetType $TargetProperty.PropertyType
-                        $TargetProperty.SetValue($script:ConstructedObject, $NewConvertedValue, $null)
-                        Update-StatusBarStatus -StatusText "Updated $($TargetProperty.Name)" -ErrorCount 0
+                    param($Sender, $RoutedEventArgs)
+                    if ($script:ConstructedObject) {
+                        try {
+                            $NewConvertedValue = Convert-ValueToParameterType -InputValue $Sender.Text -TargetType $TargetProperty.PropertyType
+                            $TargetProperty.SetValue($script:ConstructedObject, $NewConvertedValue, $null)
+                            Update-StatusBarStatus -StatusText "Updated $($TargetProperty.Name)" -ErrorCount 0
+                        }
+                        catch {
+                            Add-ScriptExecutionError -Context 'ConstructedObjectPropertyUpdate' -ErrorRecord $_
+                            Update-StatusBarStatus -StatusText "Error updating $($TargetProperty.Name)" -ErrorCount 1
+                        }
                     }
-                    catch {
-                        Add-ScriptExecutionError -Context 'ConstructedObjectPropertyUpdate' -ErrorRecord $_
-                        Update-StatusBarStatus -StatusText "Error updating $($TargetProperty.Name)" -ErrorCount 1
-                    }
-                }
-            })
+                })
 
             [void]$PropertyRowDock.Children.Add($PropertyValueBox)
         }
@@ -12002,16 +12006,16 @@ function New-ConstructedObjectViewer {
 
     # Section 3: Collapsible Methods Action Drawer
     $MethodsList = @($TargetObjectType.GetMethods([System.Reflection.BindingFlags]'Public,Instance') | Where-Object {
-        -not $_.IsSpecialName -and $_.DeclaringType -ne [object]
-    } | Sort-Object Name)
+            -not $_.IsSpecialName -and $_.DeclaringType -ne [object]
+        } | Sort-Object Name)
 
     $MethodsExpander = New-BaseExpander @{
-        Name        = 'Constructed_Object_Methods_Expander'
-        Header      = "$($ConstructedViewerMethodsHeader) ($($MethodsList.Count))"
-        IsExpanded  = $false
-        Foreground  = $StatusBarTextForegroundBrush
-        FontWeight  = 'Bold'
-        Margin      = 2
+        Name       = 'Constructed_Object_Methods_Expander'
+        Header     = "$($ConstructedViewerMethodsHeader) ($($MethodsList.Count))"
+        IsExpanded = $false
+        Foreground = $StatusBarTextForegroundBrush
+        FontWeight = 'Bold'
+        Margin     = 2
     }
 
     $MethodsStackPanel = New-BaseStackPanel @{
@@ -12043,15 +12047,15 @@ function New-ConstructedObjectViewer {
         }
 
         $InvokeButton = New-BaseButton @{
-            Content             = $ConstructedViewerInvokeButtonText
-            Background          = [System.Windows.Media.BrushConverter]::new().ConvertFromString($ObjectViewerMethodButtonBackgroundBrush)
-            Foreground          = [System.Windows.Media.BrushConverter]::new().ConvertFromString($ObjectViewerMethodButtonForegroundBrush)
-            FontWeight          = 'Bold'
-            FontSize            = 10
-            Height              = 20
-            Padding             = 4
-            Margin              = 2
-            VerticalAlignment   = 'Center'
+            Content           = $ConstructedViewerInvokeButtonText
+            Background        = [System.Windows.Media.BrushConverter]::new().ConvertFromString($ObjectViewerMethodButtonBackgroundBrush)
+            Foreground        = [System.Windows.Media.BrushConverter]::new().ConvertFromString($ObjectViewerMethodButtonForegroundBrush)
+            FontWeight        = 'Bold'
+            FontSize          = 10
+            Height            = 20
+            Padding           = 4
+            Margin            = 2
+            VerticalAlignment = 'Center'
         }
         [System.Windows.Controls.DockPanel]::SetDock($InvokeButton, [System.Windows.Controls.Dock]::Right)
         [void]$MethodHeaderDock.Children.Add($InvokeButton)
@@ -12113,9 +12117,9 @@ function New-ConstructedObjectViewer {
         $TargetMethod = $MethodInfo
         $CapturedInputs = $ParameterInputControls
         $InvokeButton.Add_Click({
-            param($Sender, $RoutedEventArgs)
-            Invoke-ConstructedObjectMethod -MethodInfo $TargetMethod -ParameterInputs $CapturedInputs
-        })
+                param($Sender, $RoutedEventArgs)
+                Invoke-ConstructedObjectMethod -MethodInfo $TargetMethod -ParameterInputs $CapturedInputs
+            })
 
         $MethodRowBorder.Child = $MethodRowStack
         [void]$MethodsStackPanel.Children.Add($MethodRowBorder)
@@ -12126,11 +12130,11 @@ function New-ConstructedObjectViewer {
 
     # Section 4: Return Drawer Container (at bottom of pane)
     $ReturnExpander = New-BaseExpander @{
-        Name        = 'Constructed_Object_Return_Drawer_Expander'
-        IsExpanded  = $false
-        Foreground  = $StatusBarTextForegroundBrush
-        FontWeight  = 'Bold'
-        Margin      = 2
+        Name       = 'Constructed_Object_Return_Drawer_Expander'
+        IsExpanded = $false
+        Foreground = $StatusBarTextForegroundBrush
+        FontWeight = 'Bold'
+        Margin     = 2
     }
 
     $ReturnHeaderDockPanel = New-BaseDockPanel @{
@@ -12150,19 +12154,19 @@ function New-ConstructedObjectViewer {
     }
     [System.Windows.Controls.DockPanel]::SetDock($ClearReturnDrawerButton, [System.Windows.Controls.Dock]::Right)
     $ClearReturnDrawerButton.Add_Click({
-        param($Sender, $RoutedEventArgs)
-        $RoutedEventArgs.Handled = $true
-        if ($script:ConstructedObjectReturnDrawer) {
-            $script:ConstructedObjectReturnDrawer.Text = ''
-        }
-        if ($script:ConstructedObjectReturnHistoryList) {
-            $script:ConstructedObjectReturnHistoryList.Clear()
-        }
-        $script:ConstructedObjectIsReturnDrawerTruncated = $false
-        if ($script:ConstructedObjectToggleTruncationButton) {
-            $script:ConstructedObjectToggleTruncationButton.Visibility = 'Collapsed'
-        }
-    })
+            param($Sender, $RoutedEventArgs)
+            $RoutedEventArgs.Handled = $true
+            if ($script:ConstructedObjectReturnDrawer) {
+                $script:ConstructedObjectReturnDrawer.Text = ''
+            }
+            if ($script:ConstructedObjectReturnHistoryList) {
+                $script:ConstructedObjectReturnHistoryList.Clear()
+            }
+            $script:ConstructedObjectIsReturnDrawerTruncated = $false
+            if ($script:ConstructedObjectToggleTruncationButton) {
+                $script:ConstructedObjectToggleTruncationButton.Visibility = 'Collapsed'
+            }
+        })
     [void]$ReturnHeaderDockPanel.Children.Add($ClearReturnDrawerButton)
 
     $ToggleTruncationButton = New-BaseButton @{
@@ -12180,21 +12184,21 @@ function New-ConstructedObjectViewer {
     }
     [System.Windows.Controls.DockPanel]::SetDock($ToggleTruncationButton, [System.Windows.Controls.Dock]::Right)
     $ToggleTruncationButton.Add_Click({
-        param($Sender, $RoutedEventArgs)
-        $RoutedEventArgs.Handled = $true
-        if ($script:ConstructedObjectReturnDrawer) {
-            if ($script:ConstructedObjectIsReturnDrawerTruncated) {
-                $script:ConstructedObjectReturnDrawer.Text = Format-ConstructedObjectReturnHistory -Truncate $false
-                $script:ConstructedObjectIsReturnDrawerTruncated = $false
-                $Sender.Content = $ReturnDrawerCollapseButtonText
+            param($Sender, $RoutedEventArgs)
+            $RoutedEventArgs.Handled = $true
+            if ($script:ConstructedObjectReturnDrawer) {
+                if ($script:ConstructedObjectIsReturnDrawerTruncated) {
+                    $script:ConstructedObjectReturnDrawer.Text = Format-ConstructedObjectReturnHistory -Truncate $false
+                    $script:ConstructedObjectIsReturnDrawerTruncated = $false
+                    $Sender.Content = $ReturnDrawerCollapseButtonText
+                }
+                else {
+                    $script:ConstructedObjectReturnDrawer.Text = Format-ConstructedObjectReturnHistory -Truncate $true
+                    $script:ConstructedObjectIsReturnDrawerTruncated = $true
+                    $Sender.Content = $ReturnDrawerExpandButtonText
+                }
             }
-            else {
-                $script:ConstructedObjectReturnDrawer.Text = Format-ConstructedObjectReturnHistory -Truncate $true
-                $script:ConstructedObjectIsReturnDrawerTruncated = $true
-                $Sender.Content = $ReturnDrawerExpandButtonText
-            }
-        }
-    })
+        })
     $script:ConstructedObjectToggleTruncationButton = $ToggleTruncationButton
     [void]$ReturnHeaderDockPanel.Children.Add($ToggleTruncationButton)
 
@@ -12209,17 +12213,17 @@ function New-ConstructedObjectViewer {
     $ReturnExpander.Header = $ReturnHeaderDockPanel
 
     $script:ConstructedObjectReturnDrawer = New-BaseTextBox @{
-        Name            = 'Constructed_Object_Return_Drawer_Text'
-        Text            = ''
-        IsReadOnly      = $true
-        TextWrapping    = 'Wrap'
-        AcceptsReturn   = $true
-        MaxHeight       = 200
+        Name                        = 'Constructed_Object_Return_Drawer_Text'
+        Text                        = ''
+        IsReadOnly                  = $true
+        TextWrapping                = 'Wrap'
+        AcceptsReturn               = $true
+        MaxHeight                   = 200
         VerticalScrollBarVisibility = 'Auto'
-        Background      = [System.Windows.Media.BrushConverter]::new().ConvertFromString($ObjectViewerReturnDrawerBackgroundBrush)
-        Foreground      = $ControlForegroundLightColor
-        FontSize        = 11
-        Padding         = 4
+        Background                  = [System.Windows.Media.BrushConverter]::new().ConvertFromString($ObjectViewerReturnDrawerBackgroundBrush)
+        Foreground                  = $ControlForegroundLightColor
+        FontSize                    = 11
+        Padding                     = 4
     }
     $ReturnExpander.Content = $script:ConstructedObjectReturnDrawer
     [void]$ResolvedViewerStackPanel.Children.Add($ReturnExpander)
@@ -12405,28 +12409,28 @@ $script:ConstructedObjectViewerContainer = New-BaseScrollViewer @{
 # Attach routed modification event handlers to WorkbenchGrid
 $WorkbenchGrid.AddHandler(
     [System.Windows.Controls.TextBox]::TextChangedEvent,
-    [System.Windows.Controls.TextChangedEventHandler]{
+    [System.Windows.Controls.TextChangedEventHandler] {
         param($Sender, $RoutedEventArgs)
         Add-FormItemModificationIndicator -OriginatingElement $RoutedEventArgs.OriginalSource
     }
 )
 $WorkbenchGrid.AddHandler(
     [System.Windows.Controls.Primitives.ToggleButton]::CheckedEvent,
-    [System.Windows.RoutedEventHandler]{
+    [System.Windows.RoutedEventHandler] {
         param($Sender, $RoutedEventArgs)
         Add-FormItemModificationIndicator -OriginatingElement $RoutedEventArgs.OriginalSource
     }
 )
 $WorkbenchGrid.AddHandler(
     [System.Windows.Controls.Primitives.ToggleButton]::UncheckedEvent,
-    [System.Windows.RoutedEventHandler]{
+    [System.Windows.RoutedEventHandler] {
         param($Sender, $RoutedEventArgs)
         Add-FormItemModificationIndicator -OriginatingElement $RoutedEventArgs.OriginalSource
     }
 )
 $WorkbenchGrid.AddHandler(
     [System.Windows.Controls.Primitives.Selector]::SelectionChangedEvent,
-    [System.Windows.Controls.SelectionChangedEventHandler]{
+    [System.Windows.Controls.SelectionChangedEventHandler] {
         param($Sender, $RoutedEventArgs)
         Add-FormItemModificationIndicator -OriginatingElement $RoutedEventArgs.OriginalSource
     }

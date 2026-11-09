@@ -379,6 +379,24 @@ function Invoke-DataProcessingFunctionTests {
             $OutputLines.Add($GlobalIndentationWhitespace + $GlobalItemBulletMarker + 'Return drawer history truncation threshold verification failed')
         }
 
+        # Test 19: Convert-ValueToParameterType empty input to nullable value type throwing
+        $TotalTestCount++
+        $EmptyNullableExceptionThrown = $false
+        try {
+            [void](Convert-ValueToParameterType -InputValue '' -TargetType ([System.Nullable[int]]) -ThrowOnConversionFailure)
+        }
+        catch {
+            $EmptyNullableExceptionThrown = $true
+        }
+        if ($EmptyNullableExceptionThrown) {
+            $PassedTestCount++
+            $OutputLines.Add($GlobalIndentationWhitespace + $GlobalItemBulletMarker + 'Empty input to nullable value type exception throwing verified successfully')
+        }
+        else {
+            $FailedTestCount++
+            $OutputLines.Add($GlobalIndentationWhitespace + $GlobalItemBulletMarker + 'Empty input to nullable value type exception throwing verification failed')
+        }
+
         $OutputLines.Add($GlobalCategoryBulletMarker + $GlobalCategoryExecutionSummaryTitle)
         $OutputLines.Add($GlobalIndentationWhitespace + $GlobalItemBulletMarker + $PassedTestCount + ' of ' + $TotalTestCount + ' unit tests passed')
 
