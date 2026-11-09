@@ -191,8 +191,8 @@ $ResolveKeyboardShortcutDisplayText = {
 [string]$KeyboardShortcutToggleRegularExpressionText = & $ResolveKeyboardShortcutDisplayText $MenuActionKeyBindings.ToggleRegularExpression
 [string]$KeyboardShortcutAlternateBehaviorText = & $ResolveKeyboardShortcutDisplayText $MenuActionKeyBindings.AlternateBehavior
 [string]$KeyboardShortcutSwapPositionsText = & $ResolveKeyboardShortcutDisplayText $MenuActionKeyBindings.SwapPositions
-[string]$KeyboardShortcutAlternateBehaviorDisplayText = "$($KeyboardShortcutAlternateBehaviorText): Alternate Behavior"
-[string]$KeyboardShortcutSwapPositionsDisplayText = "$($KeyboardShortcutSwapPositionsText): Swap positions"
+[string]$KeyboardShortcutAlternateBehaviorDisplayText = "[$($KeyboardShortcutAlternateBehaviorText)] Alternate Behavior"
+[string]$KeyboardShortcutSwapPositionsDisplayText = "[$($KeyboardShortcutSwapPositionsText)] Swap positions"
 [string]$KeyboardShortcutCopyText = & $ResolveKeyboardShortcutDisplayText $MenuActionKeyBindings.Copy
 [string]$KeyboardShortcutPasteText = & $ResolveKeyboardShortcutDisplayText $MenuActionKeyBindings.Paste
 [string]$KeyboardShortcutClearText = & $ResolveKeyboardShortcutDisplayText $MenuActionKeyBindings.Clear
@@ -411,26 +411,26 @@ $ButtonMenuToolTip = "More actions"
 
 $ConstructButtonHeader = 'Construct'
 $ConstructButtonIcon = '🔨'
-$ConstructButtonToolTip = "Construct Object ($KeyboardShortcutConstructText)"
-$ConstructButtonAllToolTip = "Construct every object in this array"
+$ConstructButtonToolTip = "Construct object from populated form fields.`n[$KeyboardShortcutConstructText] Construct"
+$ConstructButtonAllToolTip = "Construct every object in this array.`n[$KeyboardShortcutConstructText] Construct All"
 
 $DragHandleIcon = '☰'
-$DragHandleToolTip = "Drag to reorder`n$KeyboardShortcutSwapPositionsDisplayText"
+$DragHandleToolTip = "Drag to reorder array items.`n$KeyboardShortcutSwapPositionsDisplayText"
 
 $SearchButtonHeader = 'Search'
 $SearchButtonIcon = '🔍'
-$SearchButtonToolTip = "Search ($KeyboardShortcutSearchText)"
-$SearchButtonToolTipActive = "Close Search ($KeyboardShortcutCloseSearchText)"
+$SearchButtonToolTip = "Search items in the form.`n[$KeyboardShortcutSearchText] Search"
+$SearchButtonToolTipActive = "Close active search bar.`n[$KeyboardShortcutCloseSearchText] Close Search"
 $SearchBarIcon = '🔍 '
 $SearchCloseButtonHeader = '✖'
-$SearchCloseButtonToolTip = "Close Search ($KeyboardShortcutCloseSearchText)"
+$SearchCloseButtonToolTip = "Close search bar.`n[$KeyboardShortcutCloseSearchText] Close Search"
 $SearchNextButtonHeader = '▼'
-$SearchNextButtonToolTip = "Next match ($KeyboardShortcutNextMatchText)"
+$SearchNextButtonToolTip = "Jump to next match.`n[$KeyboardShortcutNextMatchText] Next Match"
 $SearchPreviousButtonHeader = '▲'
-$SearchPreviousButtonToolTip = "Previous match ($KeyboardShortcutPreviousMatchText)"
+$SearchPreviousButtonToolTip = "Jump to previous match.`n[$KeyboardShortcutPreviousMatchText] Previous Match"
 $SearchRegularExpressionButtonHeader = '.*'
-$SearchRegularExpressionButtonToolTipEnabled = "Regular Expression Mode: ON ($KeyboardShortcutToggleRegularExpressionText to toggle)"
-$SearchRegularExpressionButtonToolTipDisabled = "Regular Expression Mode: OFF (Literal String - $KeyboardShortcutToggleRegularExpressionText to toggle)"
+$SearchRegularExpressionButtonToolTipEnabled = "Regular Expression Mode: ON`n[$KeyboardShortcutToggleRegularExpressionText] Toggle Regular Expression"
+$SearchRegularExpressionButtonToolTipDisabled = "Regular Expression Mode: OFF`n[$KeyboardShortcutToggleRegularExpressionText] Toggle Regular Expression"
 $SearchActionsButtonHeader = '⚡ Actions ▾'
 $SearchActionsButtonToolTip = "Actions on Matches"
 $SearchActionShowMatchesHeader = '👁️  Show Matches'
@@ -466,10 +466,10 @@ $QuickSetSetMenuIcon = '📁'
 $QuickSetSetMenuToolTip = "Load a saved QuickSet"
 $QuickSetRefreshButtonHeader = 'Refresh'
 $QuickSetRefreshButtonIcon = '🔄'
-$QuickSetRefreshButtonToolTip = "Reload the list of saved QuickSets from disk ($KeyboardShortcutQuickSetRefreshText)"
+$QuickSetRefreshButtonToolTip = "Reload saved QuickSets from disk.`n[$KeyboardShortcutQuickSetRefreshText] Refresh"
 $QuickSetSaveButtonHeader = 'Save'
 $QuickSetSaveButtonIcon = '💾'
-$QuickSetSaveButtonToolTip = "Save changes to the active QuickSet ($KeyboardShortcutQuickSetSaveText)`nLoad a QuickSet first"
+$QuickSetSaveButtonToolTip = "Save changes to active QuickSet.`n[$KeyboardShortcutQuickSetSaveText] Save`nLoad a QuickSet first"
 $QuickSetRenameButtonHeader = 'Rename'
 $QuickSetRenameButtonIcon = '✏️'
 $QuickSetRenameButtonToolTip = "Rename the active QuickSet`nLoad a QuickSet first"
@@ -595,6 +595,20 @@ $script:ConstructedObject = $null
 [string]$ConstructedViewerReadOnlyPadlockBadge = '🔒 ReadOnly'
 [string]$ValidationBorderErrorBrush = '#FF6B6B'
 [double]$ValidationBorderErrorThickness = 2.0
+
+# Constructed Object Viewer ToolTips
+[string]$ConstructedViewerRefreshToolTip = "Refresh all properties from current object instance.`n[Ctrl+Shift+R] Refresh"
+[string]$ConstructedViewerCopyToolTip = "Copy serialized JavaScript Object Notation to clipboard.`n[Ctrl+Shift+C] Copy"
+[string]$ConstructedViewerExportToolTip = "Export constructed object to file on disk.`n[Ctrl+E] Export"
+[string]$ConstructedViewerInspectCollectionButtonToolTip = "View and edit collection elements in dialog."
+[string]$ConstructedViewerClearReturnDrawerButtonToolTip = "Clear all method return entries from history drawer."
+[string]$ConstructedViewerToggleTruncationButtonToolTip = "Toggle between full output and truncated preview."
+[string]$ConstructedViewerInvokeButtonToolTip = "Invoke method with specified parameter arguments on object."
+[string]$ConstructedViewerSaveCollectionButtonToolTip = "Save modified elements back to collection property."
+[string]$ConstructedViewerCloseButtonToolTip = "Close this dialog window without saving."
+[string]$ConstructedViewerPropertiesExpanderToolTip = "Expand or collapse object properties view."
+[string]$ConstructedViewerMethodsExpanderToolTip = "Expand or collapse object methods invoker."
+[string]$ConstructedViewerReturnDrawerExpanderToolTip = "Expand or collapse method execution return drawer."
 
 $script:ConstructedObjectViewerStackPanel = $null
 $script:ConstructedObjectPropertiesContainer = $null
@@ -1101,8 +1115,8 @@ function Get-MenuActionKeyBindingsConfiguration {
                 $script:KeyboardShortcutToggleRegularExpressionText = & $ResolveDisplayText $MenuActionKeyBindings.ToggleRegularExpression
                 $script:KeyboardShortcutAlternateBehaviorText = & $ResolveDisplayText $MenuActionKeyBindings.AlternateBehavior
                 $script:KeyboardShortcutSwapPositionsText = & $ResolveDisplayText $MenuActionKeyBindings.SwapPositions
-                $script:KeyboardShortcutAlternateBehaviorDisplayText = "$($script:KeyboardShortcutAlternateBehaviorText): Alternate Behavior"
-                $script:KeyboardShortcutSwapPositionsDisplayText = "$($script:KeyboardShortcutSwapPositionsText): Swap positions"
+                $script:KeyboardShortcutAlternateBehaviorDisplayText = "[$($script:KeyboardShortcutAlternateBehaviorText)] Alternate Behavior"
+                $script:KeyboardShortcutSwapPositionsDisplayText = "[$($script:KeyboardShortcutSwapPositionsText)] Swap positions"
                 $script:KeyboardShortcutCopyText = & $ResolveDisplayText $MenuActionKeyBindings.Copy
                 $script:KeyboardShortcutPasteText = & $ResolveDisplayText $MenuActionKeyBindings.Paste
                 $script:KeyboardShortcutClearText = & $ResolveDisplayText $MenuActionKeyBindings.Clear
@@ -1211,8 +1225,8 @@ function Reset-MenuActionKeyBindingsConfiguration {
     $script:KeyboardShortcutToggleRegularExpressionText = & $ResolveDisplayText $script:MenuActionKeyBindings.ToggleRegularExpression
     $script:KeyboardShortcutAlternateBehaviorText = & $ResolveDisplayText $script:MenuActionKeyBindings.AlternateBehavior
     $script:KeyboardShortcutSwapPositionsText = & $ResolveDisplayText $script:MenuActionKeyBindings.SwapPositions
-    $script:KeyboardShortcutAlternateBehaviorDisplayText = "$($script:KeyboardShortcutAlternateBehaviorText): Alternate Behavior"
-    $script:KeyboardShortcutSwapPositionsDisplayText = "$($script:KeyboardShortcutSwapPositionsText): Swap positions"
+    $script:KeyboardShortcutAlternateBehaviorDisplayText = "[$($script:KeyboardShortcutAlternateBehaviorText)] Alternate Behavior"
+    $script:KeyboardShortcutSwapPositionsDisplayText = "[$($script:KeyboardShortcutSwapPositionsText)] Swap positions"
     $script:KeyboardShortcutCopyText = & $ResolveDisplayText $script:MenuActionKeyBindings.Copy
     $script:KeyboardShortcutPasteText = & $ResolveDisplayText $script:MenuActionKeyBindings.Paste
     $script:KeyboardShortcutClearText = & $ResolveDisplayText $script:MenuActionKeyBindings.Clear
@@ -11434,6 +11448,7 @@ function Show-CollectionViewerDialog {
 
     $CloseButton = New-BaseButton @{
         Content             = $ConstructedViewerCloseButtonText
+        ToolTip             = $ConstructedViewerCloseButtonToolTip
         Foreground          = $ControlForegroundLightColor
         Background          = $StatusBarDefaultBackgroundBrush
         Padding             = 6
@@ -11448,6 +11463,7 @@ function Show-CollectionViewerDialog {
 
     $SaveButton = New-BaseButton @{
         Content             = $ConstructedViewerSaveCollectionButtonText
+        ToolTip             = $ConstructedViewerSaveCollectionButtonToolTip
         Foreground          = [System.Windows.Media.BrushConverter]::new().ConvertFromString($ObjectViewerMethodButtonForegroundBrush)
         Background          = [System.Windows.Media.BrushConverter]::new().ConvertFromString($ObjectViewerMethodButtonBackgroundBrush)
         FontWeight          = 'Bold'
@@ -11750,7 +11766,8 @@ function New-ConstructedObjectViewer {
 
     # Refresh
     $RefreshMenuItem = New-BaseMenuItem @{
-        Header = $ObjectMenuHeaderRefresh
+        Header  = $ObjectMenuHeaderRefresh
+        ToolTip = $ConstructedViewerRefreshToolTip
     }
     $RefreshMenuItem.Add_Click({
             Update-ConstructedObjectPropertiesView
@@ -11759,7 +11776,8 @@ function New-ConstructedObjectViewer {
 
     # Copy
     $CopyMenuItem = New-BaseMenuItem @{
-        Header = $ObjectMenuHeaderCopy
+        Header  = $ObjectMenuHeaderCopy
+        ToolTip = $ConstructedViewerCopyToolTip
     }
     $CopyMenuItem.Add_Click({
             if ($script:ConstructedObject) {
@@ -11771,7 +11789,8 @@ function New-ConstructedObjectViewer {
 
     # Export
     $ExportMenuItem = New-BaseMenuItem @{
-        Header = $ObjectMenuHeaderExport
+        Header  = $ObjectMenuHeaderExport
+        ToolTip = $ConstructedViewerExportToolTip
     }
     $ExportMenuItem.Add_Click({
             if ($script:ConstructedObject) {
@@ -11816,6 +11835,7 @@ function New-ConstructedObjectViewer {
     $PropertiesExpander = New-BaseExpander @{
         Name       = 'Constructed_Object_Properties_Expander'
         Header     = "$($ConstructedViewerPropertiesHeader) ($($PropertiesList.Count))"
+        ToolTip    = $ConstructedViewerPropertiesExpanderToolTip
         IsExpanded = $true
         Foreground = $StatusBarTextForegroundBrush
         FontWeight = 'Bold'
@@ -11921,6 +11941,7 @@ function New-ConstructedObjectViewer {
 
             $InspectCollectionButton = New-BaseButton @{
                 Content           = $ConstructedViewerInspectCollectionButtonText
+                ToolTip           = $ConstructedViewerInspectCollectionButtonToolTip
                 Foreground        = [System.Windows.Media.BrushConverter]::new().ConvertFromString($ObjectViewerMethodButtonForegroundBrush)
                 Background        = [System.Windows.Media.BrushConverter]::new().ConvertFromString($ObjectViewerMethodButtonBackgroundBrush)
                 FontSize          = 10
@@ -12012,6 +12033,7 @@ function New-ConstructedObjectViewer {
     $MethodsExpander = New-BaseExpander @{
         Name       = 'Constructed_Object_Methods_Expander'
         Header     = "$($ConstructedViewerMethodsHeader) ($($MethodsList.Count))"
+        ToolTip    = $ConstructedViewerMethodsExpanderToolTip
         IsExpanded = $false
         Foreground = $StatusBarTextForegroundBrush
         FontWeight = 'Bold'
@@ -12048,6 +12070,7 @@ function New-ConstructedObjectViewer {
 
         $InvokeButton = New-BaseButton @{
             Content           = $ConstructedViewerInvokeButtonText
+            ToolTip           = $ConstructedViewerInvokeButtonToolTip
             Background        = [System.Windows.Media.BrushConverter]::new().ConvertFromString($ObjectViewerMethodButtonBackgroundBrush)
             Foreground        = [System.Windows.Media.BrushConverter]::new().ConvertFromString($ObjectViewerMethodButtonForegroundBrush)
             FontWeight        = 'Bold'
@@ -12131,6 +12154,7 @@ function New-ConstructedObjectViewer {
     # Section 4: Return Drawer Container (at bottom of pane)
     $ReturnExpander = New-BaseExpander @{
         Name       = 'Constructed_Object_Return_Drawer_Expander'
+        ToolTip    = $ConstructedViewerReturnDrawerExpanderToolTip
         IsExpanded = $false
         Foreground = $StatusBarTextForegroundBrush
         FontWeight = 'Bold'
@@ -12143,6 +12167,7 @@ function New-ConstructedObjectViewer {
 
     $ClearReturnDrawerButton = New-BaseButton @{
         Content             = $ConstructedViewerClearReturnDrawerButtonText
+        ToolTip             = $ConstructedViewerClearReturnDrawerButtonToolTip
         Foreground          = $ControlForegroundLightColor
         Background          = $StatusBarDefaultBackgroundBrush
         BorderBrush         = $ObjectViewerPropertyRowBorderBrush
@@ -12172,6 +12197,7 @@ function New-ConstructedObjectViewer {
     $ToggleTruncationButton = New-BaseButton @{
         Name                = 'Constructed_Object_Return_Drawer_Toggle_Truncation_Button'
         Content             = $ReturnDrawerExpandButtonText
+        ToolTip             = $ConstructedViewerToggleTruncationButtonToolTip
         Foreground          = $ControlForegroundLightColor
         Background          = $StatusBarDefaultBackgroundBrush
         BorderBrush         = $ObjectViewerPropertyRowBorderBrush
@@ -12448,6 +12474,59 @@ Update-StatusBarTarget -TargetTypeName $Title
 
 $BaseWindow.Add_KeyDown({
         param($Sender, $EventArgs)
+
+        # Silently ignore key combinations reserved by the operating system
+        if ($EventArgs.Key -in @('System', 'LWin', 'RWin')) {
+            return
+        }
+        if ($EventArgs.Key -eq 'Tab' -and [System.Windows.Input.Keyboard]::Modifiers -match 'Alt') {
+            return
+        }
+        if ($EventArgs.Key -eq 'F4' -and [System.Windows.Input.Keyboard]::Modifiers -match 'Alt') {
+            return
+        }
+
+        # Constructed Object Shortcuts
+        if ($script:ConstructedObject) {
+            # Control+Shift+R: Refresh Properties
+            if ($EventArgs.Key -eq 'R' -and [System.Windows.Input.Keyboard]::Modifiers -match 'Control' -and [System.Windows.Input.Keyboard]::Modifiers -match 'Shift') {
+                Update-ConstructedObjectPropertiesView
+                $EventArgs.Handled = $true
+                return
+            }
+
+            # Control+Shift+C: Copy Constructed Object
+            if ($EventArgs.Key -eq 'C' -and [System.Windows.Input.Keyboard]::Modifiers -match 'Control' -and [System.Windows.Input.Keyboard]::Modifiers -match 'Shift') {
+                $SerializedJson = ConvertTo-SafeJsonRepresentation -InputTargetObject $script:ConstructedObject -SerializationDepth $MaximumJsonSerializationDepth
+                [System.Windows.Clipboard]::SetText($SerializedJson)
+                Update-StatusBarStatus -StatusText 'Copied object to clipboard' -ErrorCount 0
+                $EventArgs.Handled = $true
+                return
+            }
+
+            # Control+E: Export Constructed Object
+            if ($EventArgs.Key -eq 'E' -and [System.Windows.Input.Keyboard]::Modifiers -match 'Control' -and [System.Windows.Input.Keyboard]::Modifiers -notmatch 'Shift') {
+                $TargetObjectType = $script:ConstructedObject.GetType()
+                $SaveDialog = [Microsoft.Win32.SaveFileDialog]::new()
+                $SaveDialog.Filter = 'JavaScript Object Notation files (*.json)|*.json|PowerShell CliXml files (*.xml)|*.xml|All files (*.*)|*.*'
+                $SaveDialog.FilterIndex = 1
+                $SaveDialog.DefaultExt = 'json'
+                $SaveDialog.FileName = "$($TargetObjectType.Name).json"
+                if ($SaveDialog.ShowDialog() -eq $true) {
+                    if ($SaveDialog.FileName.EndsWith('.xml', [System.StringComparison]::OrdinalIgnoreCase)) {
+                        [System.Management.Automation.PSSerializer]::Serialize($script:ConstructedObject, $MaximumJsonSerializationDepth) | Set-Content -LiteralPath $SaveDialog.FileName -Encoding UTF8
+                    }
+                    else {
+                        $SerializedJson = ConvertTo-SafeJsonRepresentation -InputTargetObject $script:ConstructedObject -SerializationDepth $MaximumJsonSerializationDepth
+                        Set-Content -LiteralPath $SaveDialog.FileName -Value $SerializedJson -Encoding UTF8
+                    }
+                    Update-StatusBarStatus -StatusText "Exported $($TargetObjectType.Name) to file" -ErrorCount 0
+                }
+                $EventArgs.Handled = $true
+                return
+            }
+        }
+
         if ($EventArgs.Key -eq 'F5') {
             $ConstructButton = Find-ObjectWhere -Object ([ref]$BaseWindow) -FindWhere { $_.Name -like "*$ConstructButtonNameSuffix" -and $_.IsEnabled } -FindMax 1
             if ($ConstructButton -is [array]) { $ConstructButton = $ConstructButton[0] }
