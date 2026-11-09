@@ -599,6 +599,9 @@ $script:ConstructedObject = $null
 [double]$ConstructedViewerMethodParameterLabelWidth = 120
 [double]$CollectionViewerIndexLabelWidth = 45
 [double]$CollectionViewerItemTypeLabelWidth = 90
+[string]$CollectionViewerEmptyCollectionPlaceholderText = '(Collection is empty or null - zero items to display)'
+[string]$CollectionViewerSaveButtonDisabledEmptyToolTip = 'Saving is disabled because this collection contains zero items.'
+[string]$CollectionViewerSaveButtonDisabledReadOnlyToolTip = 'Saving is disabled because this collection property lacks a public setter.'
 
 # Constructed Object Viewer ToolTips
 [string]$ConstructedViewerRefreshToolTip = "Refresh all properties from current object instance.`n[Ctrl+Shift+R] Refresh"
@@ -11312,22 +11315,12 @@ function Show-CollectionViewerDialog {
         [System.Reflection.PropertyInfo]$PropertyInformation = $null
     )
     Start-FunctionMeasurement -FunctionName 'Show-CollectionViewerDialog'
-    if ($null -eq $CollectionValue) {
-        Stop-FunctionMeasurement -FunctionName 'Show-CollectionViewerDialog'
-        return
-    }
 
     $CollectionItems = [System.Collections.ArrayList]::new()
-    foreach ($Item in $CollectionValue) {
-        [void]$CollectionItems.Add($Item)
-    }
-
-    if ($CollectionItems.Count -eq 0) {
-        if ('System.Windows.MessageBox' -as [type]) {
-            [void][System.Windows.MessageBox]::Show("Collection '$PropertyName' contains zero items.", $PropertyName)
+    if ($null -ne $CollectionValue) {
+        foreach ($Item in $CollectionValue) {
+            [void]$CollectionItems.Add($Item)
         }
-        Stop-FunctionMeasurement -FunctionName 'Show-CollectionViewerDialog'
-        return
     }
 
     $DialogWindow = New-BaseWindow -Parameters @{
@@ -11352,7 +11345,12 @@ function Show-CollectionViewerDialog {
 
     $IsPropertyReadOnly = ($null -ne $PropertyInformation -and -not $PropertyInformation.CanWrite)
 
-    $HeaderTitleText = "Collection: $PropertyName ($($CollectionItems.Count) items)"
+    $HeaderTitleText = if ($null -eq $CollectionValue) {
+        "Collection: $PropertyName (Null Collection - 0 items)"
+    }
+    else {
+        "Collection: $PropertyName ($($CollectionItems.Count) items)"
+    }
     if ($IsPropertyReadOnly) {
         $HeaderTitleText += " $ConstructedViewerReadOnlyPadlockBadge"
     }
@@ -11382,7 +11380,19 @@ function Show-CollectionViewerDialog {
 
     $ItemInputEntries = [System.Collections.ArrayList]::new()
 
-    for ($Index = 0; $Index -lt $CollectionItems.Count; $Index++) {
+    if ($CollectionItems.Count -eq 0) {
+        $EmptyPlaceholderBlock = New-BaseTextBlock @{
+            Text                = $CollectionViewerEmptyCollectionPlaceholderText
+            Foreground          = $ControlForegroundMutedColor
+            FontSize            = 12
+            HorizontalAlignment = 'Center'
+            VerticalAlignment   = 'Center'
+            Margin              = 24
+        }
+        [void]$ItemsStackPanel.Children.Add($EmptyPlaceholderBlock)
+    }
+    else {
+        for ($Index = 0; $Index -lt $CollectionItems.Count; $Index++) {
         $CurrentItem = $CollectionItems[$Index]
 
         $ItemRowBorder = New-BaseBorder @{
@@ -11455,6 +11465,7 @@ function Show-CollectionViewerDialog {
                 OriginalItem = $CurrentItem
             })
     }
+    }
 
     $DialogScrollViewer.Content = $ItemsStackPanel
     [void]$RootGrid.Children.Add($DialogScrollViewer)
@@ -11494,7 +11505,11 @@ function Show-CollectionViewerDialog {
 
     if ($IsPropertyReadOnly) {
         $SaveButton.IsEnabled = $false
-        $SaveButton.ToolTip = 'Saving is disabled because this collection property lacks a public setter.'
+        $SaveButton.ToolTip = $CollectionViewerSaveButtonDisabledReadOnlyToolTip
+    }
+    elseif ($CollectionItems.Count -eq 0) {
+        $SaveButton.IsEnabled = $false
+        $SaveButton.ToolTip = $CollectionViewerSaveButtonDisabledEmptyToolTip
     }
 
     $SaveButton.Add_Click({
