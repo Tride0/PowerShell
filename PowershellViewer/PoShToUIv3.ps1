@@ -620,6 +620,104 @@ $script:ConstructedObject = $null
 [string]$ConstructedViewerObjectMenuToolTip = "Open menu of actions for the constructed object."
 [string]$ConstructedViewerEnumComboBoxToolTip = "Select an enumeration value from the dropdown list to update this property."
 
+[string]$DarkThemeComboBoxControlTemplateXaml = @"
+<ControlTemplate xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                 xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                 TargetType="ComboBox">
+    <Grid>
+        <ToggleButton Name="ToggleButton"
+                      Background="{TemplateBinding Background}"
+                      Foreground="{TemplateBinding Foreground}"
+                      BorderBrush="{TemplateBinding BorderBrush}"
+                      BorderThickness="{TemplateBinding BorderThickness}"
+                      Focusable="false"
+                      IsChecked="{Binding Path=IsDropDownOpen, Mode=TwoWay, RelativeSource={RelativeSource TemplatedParent}}"
+                      ClickMode="Press">
+            <ToggleButton.Template>
+                <ControlTemplate TargetType="ToggleButton">
+                    <Border Background="{TemplateBinding Background}"
+                            BorderBrush="{TemplateBinding BorderBrush}"
+                            BorderThickness="{TemplateBinding BorderThickness}"
+                            CornerRadius="2">
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition />
+                                <ColumnDefinition Width="20" />
+                            </Grid.ColumnDefinitions>
+                            <Path Grid.Column="1"
+                                  HorizontalAlignment="Center"
+                                  VerticalAlignment="Center"
+                                  Data="M 0 0 L 4 4 L 8 0 Z"
+                                  Fill="#EDEAFA" />
+                        </Grid>
+                    </Border>
+                </ControlTemplate>
+            </ToggleButton.Template>
+        </ToggleButton>
+        <ContentPresenter Name="ContentSite"
+                          IsHitTestVisible="False"
+                          Content="{TemplateBinding SelectionBoxItem}"
+                          ContentTemplate="{TemplateBinding SelectionBoxItemTemplate}"
+                          ContentTemplateSelector="{TemplateBinding ItemTemplateSelector}"
+                          Margin="6,3,23,3"
+                          VerticalAlignment="Center"
+                          HorizontalAlignment="Left" />
+        <Popup Name="Popup"
+               Placement="Bottom"
+               IsOpen="{TemplateBinding IsDropDownOpen}"
+               AllowsTransparency="True"
+               Focusable="False"
+               PopupAnimation="Slide">
+            <Grid Name="DropDown"
+                  SnapsToDevicePixels="True"
+                  MinWidth="{TemplateBinding ActualWidth}"
+                  MaxHeight="{TemplateBinding MaxDropDownHeight}">
+                <Border x:Name="DropDownBorder"
+                        Background="#2E273D"
+                        BorderBrush="#7A6E94"
+                        BorderThickness="1"
+                        CornerRadius="2" />
+                <ScrollViewer Margin="2" SnapsToDevicePixels="True">
+                    <StackPanel IsItemsHost="True" KeyboardNavigation.DirectionalNavigation="Contained" />
+                </ScrollViewer>
+            </Grid>
+        </Popup>
+    </Grid>
+</ControlTemplate>
+"@
+
+[string]$DarkThemeComboBoxItemContainerStyleXaml = @"
+<Style xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+       xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+       TargetType="ComboBoxItem">
+    <Setter Property="Background" Value="#2E273D" />
+    <Setter Property="Foreground" Value="#EDEAFA" />
+    <Setter Property="Padding" Value="6,4,6,4" />
+    <Setter Property="Cursor" Value="Hand" />
+    <Setter Property="Template">
+        <Setter.Value>
+            <ControlTemplate TargetType="ComboBoxItem">
+                <Border x:Name="ItemBorder"
+                        Background="{TemplateBinding Background}"
+                        Padding="{TemplateBinding Padding}">
+                    <ContentPresenter />
+                </Border>
+                <ControlTemplate.Triggers>
+                    <Trigger Property="IsMouseOver" Value="True">
+                        <Setter TargetName="ItemBorder" Property="Background" Value="#504368" />
+                        <Setter Property="Foreground" Value="#FFFFFF" />
+                    </Trigger>
+                    <Trigger Property="IsSelected" Value="True">
+                        <Setter TargetName="ItemBorder" Property="Background" Value="#655580" />
+                        <Setter Property="Foreground" Value="#FFFFFF" />
+                    </Trigger>
+                </ControlTemplate.Triggers>
+            </ControlTemplate>
+        </Setter.Value>
+    </Setter>
+</Style>
+"@
+
 $script:ConstructedObjectViewerStackPanel = $null
 $script:ConstructedObjectPropertiesContainer = $null
 $script:ConstructedObjectMethodsContainer = $null
@@ -2262,7 +2360,31 @@ function New-BaseSeparator {
 
 function New-BaseComboBox {
     param( [hashtable]$Parameters = @{} )
-    return (New-BaseControl -TargetType ([System.Windows.Controls.ComboBox]) -FunctionName 'New-BaseComboBox' -Parameters $Parameters)
+    Start-FunctionMeasurement -FunctionName 'New-BaseComboBox'
+    if (-not $Parameters.ContainsKey('Background')) {
+        $Parameters.Background = $InputDarkBackgroundColor
+    }
+    if (-not $Parameters.ContainsKey('Foreground')) {
+        $Parameters.Foreground = $ControlForegroundLightColor
+    }
+    if (-not $Parameters.ContainsKey('BorderBrush')) {
+        $Parameters.BorderBrush = $ControlSecondaryBorderBrush
+    }
+    if (-not $Parameters.ContainsKey('BorderThickness')) {
+        $Parameters.BorderThickness = 1
+    }
+    $ComboBox = New-BaseControl -TargetType ([System.Windows.Controls.ComboBox]) -FunctionName 'New-BaseComboBox' -Parameters $Parameters
+    if ($ComboBox -is [System.Windows.Controls.ComboBox]) {
+        try {
+            $ComboBox.Template = [System.Windows.Markup.XamlReader]::Parse($DarkThemeComboBoxControlTemplateXaml)
+            $ComboBox.ItemContainerStyle = [System.Windows.Markup.XamlReader]::Parse($DarkThemeComboBoxItemContainerStyleXaml)
+        }
+        catch {
+            Add-ScriptExecutionError -Context 'New-BaseComboBox.ApplyStyle' -ErrorRecord $_
+        }
+    }
+    Stop-FunctionMeasurement -FunctionName 'New-BaseComboBox'
+    return $ComboBox
 } # END function New-BaseComboBox
 
 function New-BaseMenu {
@@ -4222,7 +4344,11 @@ function Invoke-ConstructButtonClick {
     Start-FunctionMeasurement -FunctionName 'Invoke-ConstructButtonClick'
     if ($Sender.Header -eq ($ConstructButtonHeader + ' All')) {
         $ContentHeaderBorder = Find-ObjectWhere -Object ([ref]$Sender) -FindWhere { $_.Name -eq $ContentHeaderBorderName } -DigProperties 'Parent' -FindMax 1
-        $Constructs = Find-ObjectWhere -Object $ContentHeaderBorder -FindWhere { $_.Name -eq $ConstructName }
+        if ($ContentHeaderBorder -is [array]) { $ContentHeaderBorder = $ContentHeaderBorder[0] }
+        $Constructs = if ($ContentHeaderBorder) {
+            Find-ObjectWhere -Object ([ref]$ContentHeaderBorder) -FindWhere { $_.Name -eq $ConstructName }
+        }
+        else { @() }
         :Constructs foreach ($Construct in $Constructs) {
             Build-Object -Object ([ref]$Construct)
         } # Constructs
@@ -5063,113 +5189,8 @@ function Show-RandomValuesConfigurationDialog {
         Width             = 175
         Height            = 22
         FontSize          = 11
-        Background        = $InputDarkBackgroundColor
-        Foreground        = $ControlForegroundLightColor
-        BorderBrush       = $ControlSecondaryBorderBrush
-        BorderThickness   = 1
         VerticalAlignment = 'Center'
     }
-
-    $ComboBoxTemplateXaml = @"
-<ControlTemplate xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
-                 xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-                 TargetType="ComboBox">
-    <Grid>
-        <ToggleButton Name="ToggleButton"
-                      Background="{TemplateBinding Background}"
-                      Foreground="{TemplateBinding Foreground}"
-                      BorderBrush="{TemplateBinding BorderBrush}"
-                      BorderThickness="{TemplateBinding BorderThickness}"
-                      Focusable="false"
-                      IsChecked="{Binding Path=IsDropDownOpen, Mode=TwoWay, RelativeSource={RelativeSource TemplatedParent}}"
-                      ClickMode="Press">
-            <ToggleButton.Template>
-                <ControlTemplate TargetType="ToggleButton">
-                    <Border Background="{TemplateBinding Background}"
-                            BorderBrush="{TemplateBinding BorderBrush}"
-                            BorderThickness="{TemplateBinding BorderThickness}"
-                            CornerRadius="2">
-                        <Grid>
-                            <Grid.ColumnDefinitions>
-                                <ColumnDefinition />
-                                <ColumnDefinition Width="20" />
-                            </Grid.ColumnDefinitions>
-                            <Path Grid.Column="1"
-                                  HorizontalAlignment="Center"
-                                  VerticalAlignment="Center"
-                                  Data="M 0 0 L 4 4 L 8 0 Z"
-                                  Fill="#EDEAFA" />
-                        </Grid>
-                    </Border>
-                </ControlTemplate>
-            </ToggleButton.Template>
-        </ToggleButton>
-        <ContentPresenter Name="ContentSite"
-                          IsHitTestVisible="False"
-                          Content="{TemplateBinding SelectionBoxItem}"
-                          ContentTemplate="{TemplateBinding SelectionBoxItemTemplate}"
-                          ContentTemplateSelector="{TemplateBinding ItemTemplateSelector}"
-                          Margin="6,3,23,3"
-                          VerticalAlignment="Center"
-                          HorizontalAlignment="Left" />
-        <Popup Name="Popup"
-               Placement="Bottom"
-               IsOpen="{TemplateBinding IsDropDownOpen}"
-               AllowsTransparency="True"
-               Focusable="False"
-               PopupAnimation="Slide">
-            <Grid Name="DropDown"
-                  SnapsToDevicePixels="True"
-                  MinWidth="{TemplateBinding ActualWidth}"
-                  MaxHeight="{TemplateBinding MaxDropDownHeight}">
-                <Border x:Name="DropDownBorder"
-                        Background="#2E273D"
-                        BorderBrush="#7A6E94"
-                        BorderThickness="1"
-                        CornerRadius="2" />
-                <ScrollViewer Margin="2" SnapsToDevicePixels="True">
-                    <StackPanel IsItemsHost="True" KeyboardNavigation.DirectionalNavigation="Contained" />
-                </ScrollViewer>
-            </Grid>
-        </Popup>
-    </Grid>
-</ControlTemplate>
-"@
-
-    $ComboBoxItemStyleXaml = @"
-<Style xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
-       xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-       TargetType="ComboBoxItem">
-    <Setter Property="Background" Value="#2E273D" />
-    <Setter Property="Foreground" Value="#EDEAFA" />
-    <Setter Property="Padding" Value="6,4,6,4" />
-    <Setter Property="Cursor" Value="Hand" />
-    <Setter Property="Template">
-        <Setter.Value>
-            <ControlTemplate TargetType="ComboBoxItem">
-                <Border x:Name="ItemBorder"
-                        Background="{TemplateBinding Background}"
-                        Padding="{TemplateBinding Padding}">
-                    <ContentPresenter />
-                </Border>
-                <ControlTemplate.Triggers>
-                    <Trigger Property="IsMouseOver" Value="True">
-                        <Setter TargetName="ItemBorder" Property="Background" Value="#504368" />
-                        <Setter Property="Foreground" Value="#FFFFFF" />
-                    </Trigger>
-                    <Trigger Property="IsSelected" Value="True">
-                        <Setter TargetName="ItemBorder" Property="Background" Value="#655580" />
-                        <Setter Property="Foreground" Value="#FFFFFF" />
-                    </Trigger>
-                </ControlTemplate.Triggers>
-            </ControlTemplate>
-        </Setter.Value>
-    </Setter>
-</Style>
-"@
-
-    $PresetComboBox.Template = [System.Windows.Markup.XamlReader]::Parse($ComboBoxTemplateXaml)
-    $PresetComboBox.ItemContainerStyle = [System.Windows.Markup.XamlReader]::Parse($ComboBoxItemStyleXaml)
 
     $PresetPatterns = [ordered]@{
         'Telephone Number'              = '\(\d{3}\) \d{3}-\d{4}'
