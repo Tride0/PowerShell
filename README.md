@@ -6,12 +6,10 @@ A repository of PowerShell scripts, modules, and standalone tools. Scripts aim t
 
 | Folder | Description |
 | --- | --- |
-| [`Tools/`](Tools/) | Multi-file GUI/CLI utilities and core modules (`EasyUI`, `LDAP-Management-Tool`, `PIT`, `PowershellViewer`, `CoreTools`) |
-| [`ActiveDirectory/`](ActiveDirectory/) | Active Directory & LDAP administration (`ACLs`, `ADFS`, `CleanUp`, `Computers`, `DCs`, `Discovery`, `DNS`, `Forest`, `GPO`, `Groups`, `HealthCheck`, `LDAP`, `Monitor`, `OU`, `Schema`, `SitesAndServices`, `Tools`, `Users`) |
-| [`System/`](System/) | Local OS, infrastructure, and file system scripts (`DSC`, `FileSystem`, `Local`, `Networking`, `Registry`) |
-| [`Data/`](Data/) | Data format and database helpers (`CSV`, `Excel`, `SQL`) |
-| [`Integrations/`](Integrations/) | External service API modules (`Duo`, `Okta`, `Splunk`) |
-| [`Utilities/`](Utilities/) | General-purpose helpers and experiments (`FastFunctions`, `Misc`, `Fun`) |
+| [`OperatingSystem/`](OperatingSystem/) | OS-level administration (`Windows/`: `DSC`, `FileSystem`, `Local`, `Networking`, `Registry`) |
+| [`Application/`](Application/) | Server platforms, enterprise apps, and APIs (`ActiveDirectory`, `Duo`, `Excel`, `Okta`, `Splunk`, `SQL`) |
+| [`Tools/`](Tools/) | Multi-file GUI/CLI utilities and core modules (`CoreTools`, `EasyUI`, `LDAP-Management-Tool`, `PIT`, `PowershellViewer`) |
+| [`Utilities/`](Utilities/) | General-purpose PowerShell helpers and experiments (`Data`, `FastFunctions`, `Fun`, `Misc`) |
 
 ---
 
