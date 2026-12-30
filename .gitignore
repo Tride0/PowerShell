@@ -1,6 +1,3 @@
-# Test execution logs
 *.log
-TestExecutionHistory.log
-PowershellViewer/Tests/TestExecutionHistory.log
-PowershellViewer/Tests/Logs/
-
+*/Logs*
+.*
